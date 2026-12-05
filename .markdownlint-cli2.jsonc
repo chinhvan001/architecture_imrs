@@ -1,0 +1,13 @@
+{
+  "config": {
+    "MD013": false
+  },
+  "ignores": [
+    ".agents/**",
+    "_archive/**",
+    "ArchitectureStudio1/**",
+    "tests/**",
+    "SUBMISSION/**",
+    ".worktrees/**"
+  ]
+}

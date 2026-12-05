@@ -1,0 +1,151 @@
+@startuml
+skinparam linetype ortho
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam defaultTextAlignment center
+
+' Kéo dài các mũi tên gọi ra để đọc được hết chữ (khoảng cách rộng, chữ thoáng)
+skinparam ranksep 85
+skinparam nodesep 50
+
+skinparam rectangle<<Presentation>> {
+    BackgroundColor #E3F2FD
+    BorderColor #1565C0
+    BorderThickness 1.5
+}
+skinparam rectangle<<Business>> {
+    BackgroundColor #E8F5E9
+    BorderColor #2E7D32
+    BorderThickness 1.5
+}
+skinparam rectangle<<Persistence>> {
+    BackgroundColor #FFF3E0
+    BorderColor #EF6C00
+    BorderThickness 1.5
+}
+skinparam rectangle<<Database>> {
+    BackgroundColor #EDE7F6
+    BorderColor #6A1B9A
+    BorderThickness 1.5
+}
+
+skinparam component {
+    BackgroundColor #FFFFFF
+    BorderColor #37474F
+    FontStyle bold
+    FontSize 11
+}
+
+skinparam database {
+    BackgroundColor #FFFFFF
+    BorderColor #4A148C
+    FontStyle bold
+    FontSize 11
+}
+
+title Sơ đồ Phân lớp Hệ thống (Layered View - Static Structural Architecture)\nHệ thống Bệnh án Thông minh (Intelligent Medical Record System - IMRS)
+
+' ====================================================================
+' CLIENT REQUEST ENTRY POINT
+' ====================================================================
+rectangle "<color:white><b>Bác sĩ / Nhân viên y tế (Client Requests)</b></color>\n<size:10><color:white>Tải lên hồ sơ bệnh án phi cấu trúc, ghi âm lời dặn & Gửi câu hỏi tra cứu phác đồ</color></size>" as Request #1565C0
+
+' ====================================================================
+' LAYER 1: PRESENTATION LAYER
+' ====================================================================
+rectangle "Presentation Layer (Tầng Trình diễn)" <<Presentation>> as L1 {
+    component "<b>SpeechInterface</b>\n<size:10>(Tiếp nhận ghi âm)</size>\n<color:#FFFFFF>MMMMMMMMMMMMMMM</color>" as SpeechUI
+    component "<b>WebUIController</b>\n<size:10>(Điều phối Web & REST)</size>\n<color:#FFFFFF>MMMMMMMMMMMMM</color>" as WebUI
+    component "<color:#E3F2FD>MMMMMMMMMMMMM</color>" as Space1 #transparent;line:transparent
+    
+    SpeechUI -[hidden]right- WebUI
+    WebUI -[hidden]right- Space1
+}
+
+' ====================================================================
+' LAYER 2: BUSINESS LOGIC LAYER
+' ====================================================================
+rectangle "Business Logic Layer (Tầng Nghiệp vụ)" <<Business>> as L2 {
+    component "<b>STTWorker</b>\n<size:10>(Whisper STT Engine)</size>\n<color:#FFFFFF>MMMMMMMMMM</color>" as STTWorker
+    component "<b>RecordParser</b>\n<size:10>(Bóc tách & NER)</size>\n<color:#FFFFFF>MMMMMMMMMM</color>" as Parser
+    component "<b>PIIRedactor</b>\n<size:10>(Khử định danh PII)</size>\n<color:#FFFFFF>MMMMMMMMMM</color>" as Redactor
+    component "<b>QueryOrchestrator</b>\n<size:10>(Điều phối RAG)</size>\n<color:#FFFFFF>MMMMMMMMMM</color>" as Orchestrator
+    component "<b>LocalLLMService</b>\n<size:10>(vLLM / Ollama TC-01)</size>\n<color:#FFFFFF>MMMMMMMMMM</color>" as LLMService
+    
+    STTWorker -[hidden]right- Parser
+    Parser -[hidden]right- Redactor
+    Redactor -[hidden]right- Orchestrator
+    Orchestrator -[hidden]right- LLMService
+}
+
+' ====================================================================
+' LAYER 3: PERSISTENCE LAYER
+' ====================================================================
+rectangle "Persistence Layer (Tầng Truy cập Dữ liệu)" <<Persistence>> as L3 {
+    component "<b>RelationalDBConnector</b>\n<size:10>(DAO / ORM Client)</size>\n<color:#FFFFFF>MMMMMMMMMMMMMMM</color>" as RelationalConnector
+    component "<b>VectorDBConnector</b>\n<size:10>(Qdrant Client SDK)</size>\n<color:#FFFFFF>MMMMMMMMMMMMM</color>" as VectorConnector
+    component "<color:#FFF3E0>MMMMMMMMMMMMM</color>" as Space3 #transparent;line:transparent
+    
+    RelationalConnector -[hidden]right- VectorConnector
+    VectorConnector -[hidden]right- Space3
+}
+
+' ====================================================================
+' LAYER 4: DATABASE LAYER
+' ====================================================================
+rectangle "Database Layer (Tầng Cơ sở Dữ liệu)" <<Database>> as L4 {
+    database "<b>PostgreSQL 16</b>\n<size:10>(Relational DB Store)</size>\n<color:#FFFFFF>MMMMMMMMMMMMMMMMM</color>" as Postgres
+    database "<b>Qdrant 1.9</b>\n<size:10>(Vector DB Store)</size>\n<color:#FFFFFF>MMMMMMMMMMMMM</color>" as QdrantDB
+    component "<color:#EDE7F6>MMMMMMMMMMMMMM</color>" as Space4 #transparent;line:transparent
+    
+    Postgres -[hidden]right- QdrantDB
+    QdrantDB -[hidden]right- Space4
+}
+
+' ====================================================================
+' STRUCTURAL ALIGNMENT
+' ====================================================================
+L1 -[hidden]down-> L2
+L2 -[hidden]down-> L3
+L3 -[hidden]down-> L4
+
+' ====================================================================
+' INTERACTION FLOWS & LABELS (ĐÁNH SỐ THỨ TỰ TUẦN TỰ [1] -> [9])
+' ====================================================================
+' Client Requests Entry
+Request -down-> WebUI : [HTTPS] Tải hồ sơ bệnh án & câu hỏi
+Request -down-> SpeechUI : [Audio] Tải tệp ghi âm lời dặn
+
+' Presentation -> Business
+WebUI -[norank]-> Parser : [1] Gửi tệp bệnh án cần phân tích\n(In-process Call)
+WebUI -[norank]-> Orchestrator : [2] Gửi câu hỏi tra cứu phác đồ\n(REST / Dispatch)
+SpeechUI -down-> STTWorker : [3a] Đẩy dữ liệu âm thanh giải mã\n(Audio Stream / Async)
+STTWorker -right-> Parser : [3b] Chuyển giao văn bản bóc tách\n(Internal Call)
+
+' Business Logic Intra-layer
+Parser .right.> Redactor : <<uses>> Khử định danh PII
+Orchestrator .left.> Redactor : <<uses>> Lọc PII câu hỏi
+Orchestrator .right.> LLMService : [6] Prompt + Ngữ cảnh -> Sinh lời dặn\n(Local Inference API / GPU TC-01)
+
+' Business -> Persistence
+Parser -down-> RelationalConnector : [4] Lưu hồ sơ bệnh án & NER\n(DAO API)
+Orchestrator -[norank]-> VectorConnector : [5] Truy vấn phác đồ tương đồng\n(Vector API)
+Orchestrator -[norank]-> RelationalConnector : [7] Ghi nhật ký truy vấn an ninh & AILog\n(Audit API)
+
+' Persistence -> Database
+RelationalConnector -down-> Postgres : [8] SQL Queries / Connection Pool\n(TCP/IP Port 5432)
+VectorConnector -down-> QdrantDB : [9] Cosine Search + Filter metadata\n(gRPC/REST Port 6333)
+
+' ====================================================================
+' ARCHITECTURAL LEGEND
+' ====================================================================
+legend bottom right
+    |= Ký hiệu |= Loại quan hệ |= Ý nghĩa kiến trúc và Quy tắc phân lớp |
+    | <color:#1565C0><b>Solid Arrow (-down->)</b></color> | <b>Cross-Layer Dependency</b> | Gọi phương thức một chiều từ tầng trên xuống tầng dưới liền kề. <b>Cấm gọi ngược chiều (-up->)</b>. |
+    | <color:#37474F><b>Dashed Arrow (..>)</b></color> | <b>Intra-Layer Dependency</b> | Quan hệ phụ thuộc dịch vụ giữa các cấu phần trong cùng tầng nghiệp vụ (bao gồm LLM nội bộ & PII Redactor). |
+    | <color:#6A1B9A><b>Database Cylinder</b></color> | <b>Storage System</b> | Hệ thống lưu trữ dữ liệu bền vững (PostgreSQL cho quan hệ, Qdrant cho vector ngữ nghĩa). |
+    | <color:#D32F2F><b>Nguyên tắc bất biến:</b></color> | <b>Strict Downward Layering</b> | <b>Không nhảy tầng trái phép, không chu trình phụ thuộc chéo (Acyclic), bảo toàn tính sửa đổi (Modifiability).</b> |
+endlegend
+@enduml

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:model="http://architecturestudio_project_model/1.0" xmlns:notation="http://www.eclipse.org/gmf/runtime/1.0.1/notation">
+  <model:View rationale="Lab 7: Vòng lặp khép kín LLMOps On-Premise với Registry, Golden Set, Human Approver, Canary, K-S Drift và Rollback.">
+    <viewItems xsi:type="model:Element" name="Model &amp; Prompt Registry" responsibilities="MLflow Registry (PostgreSQL+MinIO) + Git versioned YAML prompts." sRelationships="/0/@viewItems.7">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="Golden Set Offline Eval" responsibilities="Kiểm định Citation &gt;=95%, Refusal &gt;=98%, PII Leak = 0%." sRelationships="/0/@viewItems.8" tRelationships="/0/@viewItems.7">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="Human Approver Gate" responsibilities="Phê duyệt kép bởi Bác sĩ trưởng và Quản trị viên An ninh." sRelationships="/0/@viewItems.9" tRelationships="/0/@viewItems.8">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="Canary Deployment" responsibilities="Triển khai từng bước 10% -&gt; 50% -&gt; 100% nội bộ." sRelationships="/0/@viewItems.10" tRelationships="/0/@viewItems.9">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="Telemetry &amp; K-S Drift Monitor" responsibilities="Giám sát Prometheus + kiểm định Kolmogorov-Smirnov (p&lt;0.05, D&gt;0.15)." sRelationships="/0/@viewItems.11 /0/@viewItems.12" tRelationships="/0/@viewItems.10">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="Instant Rollback (N-1)" responsibilities="Hoàn nguyên phiên bản N-1 trong &lt;=30s khi vượt ngưỡng lỗi." tRelationships="/0/@viewItems.11">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="AILog Audit Store" responsibilities="Lưu vết bất biến mọi sự kiện eval, phê duyệt, telemetry và rollback." tRelationships="/0/@viewItems.12">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Evaluate Candidate" responsibilities="Chạy bộ kiểm thử Golden Set." source="/0/@viewItems.0" target="/0/@viewItems.1">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Sign-off" responsibilities="Chờ phê duyệt kép từ con người." source="/0/@viewItems.1" target="/0/@viewItems.2">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Gradual Rollout" responsibilities="Phát hành Canary 10%-&gt;50%-&gt;100%." source="/0/@viewItems.2" target="/0/@viewItems.3">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Monitor Drift" responsibilities="Theo dõi TTFT, fallback và K-S drift." source="/0/@viewItems.3" target="/0/@viewItems.4">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Auto/Manual Rollback" responsibilities="Quay về bản N-1 trong &lt;=30s." source="/0/@viewItems.4" target="/0/@viewItems.5">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Audit Event" responsibilities="Ghi nhật ký kiểm toán bất biến." source="/0/@viewItems.4" target="/0/@viewItems.6">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewInfo href="../LAB.asproj#/0/@folderContainer/@folders.1/@viewInfos.5"/>
+  </model:View>
+  <notation:Diagram type="ArchitectureStudio" element="/0" name="LLMOps Lifecycle View" measurementUnit="Pixel">
+    <children type="2001" element="/0/@viewItems.0">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="120" y="120" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.1">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="440" y="120" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.2">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="760" y="120" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.3">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="120" y="320" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.4">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="440" y="320" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.5">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="760" y="320" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.6">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="120" y="520" width="220" height="90"/>
+    </children>
+  </notation:Diagram>
+</xmi:XMI>

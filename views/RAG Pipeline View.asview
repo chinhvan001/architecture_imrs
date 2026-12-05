@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:model="http://architecturestudio_project_model/1.0" xmlns:notation="http://www.eclipse.org/gmf/runtime/1.0.1/notation">
+  <model:View rationale="Lab 4: Luồng truy vấn RAG phân quyền RBAC Pre-filtering qua VectorDBConnector, Qdrant 1.9 và PIIRedactor.">
+    <viewItems xsi:type="model:Element" name="QueryOrchestrator" responsibilities="Điều phối truy vấn RAG, kiểm tra cache và gom ngữ cảnh." sRelationships="/0/@viewItems.5 /0/@viewItems.7">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="VectorDBConnector" responsibilities="Áp dụng Metadata Pre-Filtering (allowed_role IN role) trước tìm kiếm HNSW." sRelationships="/0/@viewItems.6" tRelationships="/0/@viewItems.5">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="Qdrant 1.9 Vector Store" responsibilities="Lưu trữ vector 768d BGE-M3 và chỉ mục HNSW trên gRPC Port 6334." tRelationships="/0/@viewItems.6">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="PIIRedactor" responsibilities="Che giấu PII (SĐT, CCCD, tên bệnh nhân) trước khi gửi prompt sang LLM." sRelationships="/0/@viewItems.8" tRelationships="/0/@viewItems.7">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="Local LLM Serving" responsibilities="Suy luận sinh câu trả lời kèm trích dẫn phác đồ trên RTX 4090." tRelationships="/0/@viewItems.8">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Pre-Filter Query" responsibilities="Truyền vector 768d + filter allowed_role." source="/0/@viewItems.0" target="/0/@viewItems.1">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: gRPC 6334" responsibilities="Tìm kiếm Cosine Top-5 trên Qdrant 1.9." source="/0/@viewItems.1" target="/0/@viewItems.2">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Clean Context" responsibilities="Khử PII trong ngữ cảnh trước LLM." source="/0/@viewItems.0" target="/0/@viewItems.3">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: HTTP/REST vLLM" responsibilities="Stream câu trả lời có trích dẫn." source="/0/@viewItems.3" target="/0/@viewItems.4">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewInfo href="../LAB.asproj#/0/@folderContainer/@folders.1/@viewInfos.2"/>
+  </model:View>
+  <notation:Diagram type="ArchitectureStudio" element="/0" name="RAG Pipeline View" measurementUnit="Pixel">
+    <children type="2001" element="/0/@viewItems.0">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="120" y="120" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.1">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="440" y="120" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.2">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="760" y="120" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.3">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="120" y="320" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.4">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="440" y="320" width="220" height="90"/>
+    </children>
+  </notation:Diagram>
+</xmi:XMI>

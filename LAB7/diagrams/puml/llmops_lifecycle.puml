@@ -1,0 +1,41 @@
+@startuml
+!include <C4/C4_Container>
+
+title Hệ thống Bệnh án Thông minh (IMRS) - Vòng đời Vận hành LLMOps (C4 Container View) [Air-Gapped]
+
+Person(ml_eng, "Kỹ sư AI / Kiến trúc sư", "Quản lý phiên bản mô hình, prompt, đánh giá Golden Set và phê duyệt phát hành.")
+Person(doctor, "Bác sĩ / Nhân viên Y tế", "Gửi truy vấn lâm sàng và đánh dấu phản hồi chất lượng (Thumbs Up/Down).")
+
+System_Boundary(imrs_llmops, "Phân hệ Vận hành LLMOps IMRS [100% Air-Gapped On-Premise]") {
+  Container(registry, "Model & Prompt Registry", "MLflow 2.x, Git Internal", "Quản lý phiên bản mô hình LLM/Embedding, tệp prompt YAML và mã băm SHA-256.")
+  Container(eval_gate, "Pre-Deployment Eval Gate", "Python 3.11, Golden Set (200 ca)", "Đánh giá tự động trước phát hành: Faithfulness >= 0.85, Hallucination <= 0.05, p95 <= 1.5s.")
+  Container(serving_gw, "LLM Serving Gateway", "Python, vLLM, Circuit Breaker", "Phục vụ suy luận trên GPU RTX 4090, hỗ trợ Rollback tức thời và Fallback CPU.")
+  ContainerDb(vector_db, "Vector Store Database", "Qdrant 1.9 (Rust On-Premise)", "Lưu trữ chỉ mục vector 768 chiều cho phác đồ y khoa và metadata phân quyền.")
+  ContainerDb(audit_db, "Audit & Feedback Store", "PostgreSQL 16", "Lưu nhật ký ai_audit_logs, phản hồi bác sĩ và lịch sử cấu hình prompt/model.")
+  Container(telemetry, "Telemetry & Alerting", "Prometheus, Grafana, Loki", "Thu thập chỉ số TTFT, p95 latency, tỷ lệ fallback, số bước agent và phát cảnh báo.")
+  Container(drift_job, "Data Drift Detector", "Python Stdlib K-S Test", "Chạy kiểm định Kolmogorov-Smirnov so sánh phân phối độ dài và chủ đề câu hỏi.")
+  Container(feedback_loop, "Retrain & Reindex Pipeline", "Python Batch, Prefect On-Prem", "Tổng hợp ca suy giảm, bổ sung Golden Set, tái chỉ mục Qdrant và kích hoạt đánh giá lại.")
+}
+
+Rel(ml_eng, registry, "Đăng ký phiên bản mô hình và prompt YAML mới", "HTTPS / Git SSH (LAN)")
+Rel(ml_eng, eval_gate, "Phê duyệt phát hành (Human Approval) sau khi đạt ngưỡng", "HTTPS / MLflow UI")
+Rel(ml_eng, serving_gw, "Kích hoạt Rollback về phiên bản ổn định khi có sự cố", "HTTPS / Admin API")
+
+Rel(registry, eval_gate, "Cung cấp artifact mô hình và prompt ứng viên", "HTTPS / Artifact Store")
+Rel(eval_gate, serving_gw, "Triển khai cấu hình mô hình và prompt đã đạt chuẩn", "gRPC / Config Push")
+
+Rel(doctor, serving_gw, "Gửi yêu cầu tra cứu lâm sàng và phản hồi kết quả", "HTTPS / TLS 1.3 (LAN)")
+Rel(serving_gw, vector_db, "Truy vấn ngữ cảnh phác đồ theo bộ lọc Pre-filter", "gRPC Port 6334")
+Rel(serving_gw, audit_db, "Ghi nhật ký suy luận, phiên bản prompt và phản hồi bác sĩ", "SQL / TCP Port 5432")
+Rel(serving_gw, telemetry, "Xuất chỉ số TTFT, latency p95, fallback rate và agent steps", "HTTP /metrics (Prometheus)")
+
+Rel(audit_db, drift_job, "Cung cấp tập độ dài câu hỏi tham chiếu và hiện tại", "SQL / TCP Port 5432")
+Rel(drift_job, telemetry, "Gửi kết quả kiểm định K-S (D-stat, p-value) và cảnh báo drift", "HTTP / Pushgateway")
+Rel(telemetry, ml_eng, "Gửi cảnh báo vượt ngưỡng vận hành hoặc phát hiện Data Drift", "SMTP / Internal Webhook")
+
+Rel(audit_db, feedback_loop, "Trích xuất ca phản hồi tiêu cực và ca fallback để hậu kiểm", "SQL / TCP Port 5432")
+Rel(feedback_loop, vector_db, "Cập nhật chỉ mục vector phác đồ y khoa mới", "gRPC Port 6334")
+Rel(feedback_loop, registry, "Đẩy bộ dữ liệu Golden Set cập nhật và đề xuất prompt mới", "HTTPS / MLflow API")
+
+SHOW_LEGEND()
+@enduml

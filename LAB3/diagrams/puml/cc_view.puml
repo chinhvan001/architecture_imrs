@@ -1,0 +1,142 @@
+@startuml
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam wrapWidth 240
+
+' Color Palette
+skinparam component {
+    BackgroundColor #FFFFFF
+    BorderColor #263238
+    BorderThickness 1.5
+    FontStyle bold
+}
+
+skinparam queue {
+    BackgroundColor #FFF3E0
+    BorderColor #E65100
+    BorderThickness 1.5
+    FontStyle bold
+}
+
+skinparam database {
+    BackgroundColor #EDE7F6
+    BorderColor #4A148C
+    BorderThickness 1.5
+    FontStyle bold
+}
+
+skinparam interface {
+    BackgroundColor #E1F5FE
+    BorderColor #0288D1
+}
+
+skinparam node {
+    BackgroundColor #F5F5F5
+    BorderColor #9E9E9E
+}
+
+title Sơ đồ Cấu phần và Đầu nối (Component & Connector - C&C View) [Runtime Architecture]\nHệ thống Bệnh án Thông minh (Intelligent Medical Record System - IMRS)
+
+' ====================================================================
+' RUNTIME COMPONENTS & PORTS
+' ====================================================================
+
+node "Security & Management Tier\n(Trạm Quản trị An ninh)" as AuditorNode {
+    component "<b>Security Auditor</b>\n(Security Console in Browser)\n--\n• Giám sát nhật ký kiểm toán (ai_logs)\n• Theo dõi và xử lý Dead-Letter Queue (DLQ)\n• Phân tích cảnh báo an ninh PII" as Auditor
+    portout "port: p_aud_out" as p_aud_out
+    Auditor -right-> p_aud_out
+}
+
+node "Client Tier\n(Trình duyệt Bác sĩ)" as ClientNode {
+    component "<b>WebClient</b>\n(React Web App in Browser)\n--\n• Ghi âm / Tải file audio lời dặn\n• Polling / Nhận status cập nhật" as WebClient
+    portout "port: p_web_out" as p_web_out
+    WebClient -right-> p_web_out
+}
+
+node "API Gateway Tier (Reverse Proxy / Ingress)" as GWNode {
+    portin "port: p_gw_in" as p_gw_in
+    component "<b>APIGateway</b>\n(FastAPI / Nginx Reverse Proxy)\n--\n• Thẩm định token JWT & format audio\n• Lưu audio thô vào Encrypted Storage\n• Publish sự kiện vào hàng đợi RabbitMQ\n• Trả mã 202 Accepted tức thì (<120ms)" as APIGateway
+    portout "port: p_gw_storage" as p_gw_storage
+    portout "port: p_gw_mq" as p_gw_mq
+    portout "port: p_gw_db" as p_gw_db
+
+    p_gw_in -right-> APIGateway
+    APIGateway -down-> p_gw_storage
+    APIGateway -down-> p_gw_mq
+    APIGateway -right-> p_gw_db
+}
+
+node "Message Broker Tier (Hàng đợi Thông điệp Phân tán)" as MQNode {
+    portin "port: p_mq_publish" as p_mq_publish
+    queue "<b>MessageQueue (RabbitMQ)</b>\n--\n• Exchange: <i>audio.exchange</i> (Direct)\n• Queue: <i>audio_transcription_queue</i>\n• DLX: <i>audio.dlx</i> (Dead-Letter Exchange)\n• DLQ: <i>audio_failed_dlq</i> (Cách ly lỗi)" as RabbitMQ
+    portout "port: p_mq_consume" as p_mq_consume
+
+    p_mq_publish -down-> RabbitMQ
+    RabbitMQ -down-> p_mq_consume
+}
+
+node "Worker Tier (Xử lý Bất đồng bộ & Mô hình AI Cục bộ)" as WorkerTier {
+    package "TranscriptionWorker Pool (Competing Consumers Concurrency)" as WorkerPool {
+        component "<b>TranscriptionWorker #1</b>\n(Python Service / Whisper Medium)\n--\n• Prefetch count = 1\n• GPU-accelerated (RTX 4090 24GB)\n• Circuit Breaker fallback to CPU" as Worker1
+        component "<b>TranscriptionWorker #2</b>\n(Python Service / Whisper Medium)\n--\n• Prefetch count = 1\n• Concurrent worker instance" as Worker2
+        component "<b>TranscriptionWorker #N</b>\n(Python Service / Whisper Medium)\n--\n• Tự động scale theo queue length" as WorkerN
+    }
+    portin "port: p_worker_in" as p_worker_in
+    portout "port: p_worker_storage" as p_worker_storage
+    portout "port: p_worker_db" as p_worker_db
+
+    p_worker_in -down-> Worker1
+    p_worker_in -down-> Worker2
+    p_worker_in -down-> WorkerN
+
+    Worker1 -down-> p_worker_storage
+    Worker1 -down-> p_worker_db
+    Worker2 -down-> p_worker_db
+    WorkerN -down-> p_worker_db
+}
+
+node "Storage Tier (Lưu trữ Dữ liệu Bền vững & Tệp Mã hóa)" as StorageTier {
+    portin "port: p_storage_in" as p_storage_in
+    database "<b>Encrypted Audio Storage</b>\n(MinIO / Local Encrypted NAS)\n--\n• Lưu tệp âm thanh thô (.wav, .mp3)\n• Mã hóa AES-256 GCM (TC-02)" as AudioStore
+    p_storage_in -down-> AudioStore
+
+    portin "port: p_db_in" as p_db_in
+    database "<b>Database (PostgreSQL 16)</b>\n--\n• Bảng <i>medical_records</i> (cột: parse_status, raw_file_uri, sanitized_text)\n• Bảng <i>ai_logs</i> (nhật ký kiểm toán ASR-SEC-01)\n• Bảng <i>patients</i>, <i>doctors</i>, <i>medical_entities</i>" as PostgreSQL
+    p_db_in -down-> PostgreSQL
+}
+
+' ====================================================================
+' CONNECTORS & RUNTIME ATTACHMENTS (WITH PROTOCOLS)
+' ====================================================================
+
+p_aud_out -down-> p_gw_in : <b>Connector: HTTPS / Admin REST</b>\n[Sync Admin Session over TLS 1.3 / TCP:443]\n• GET /api/v1/audit/logs\n• GET /api/v1/dlq/status
+
+p_web_out -down-> p_gw_in : <b>Connector: HTTPS / REST</b>\n[Sync Request-Response over TLS 1.3 / TCP:443]\n• POST /api/v1/audio/upload\n• GET /api/v1/audio/{id}/status
+
+p_gw_storage -down-> p_storage_in : <b>Connector: S3 API / TLS</b>\n[Mã hóa tệp âm thanh AES-256 GCM]
+
+p_gw_mq -down-> p_mq_publish : <b>Connector: AMQP 0-9-1</b>\n[Async Message Publish over TCP:5672]\n• Channel: persistent delivery mode = 2\n• Routing key: <i>audio.upload</i> (chỉ chứa task_id, audio_uri)
+
+p_mq_consume -down-> p_worker_in : <b>Connector: Competing Consumers (AMQP Push)</b>\n[Async Message Dispatch / Push-based with Manual ACK]\n• Load balanced giữa các worker instances\n• QoS Prefetch = 1 (chống nghẽn GPU VRAM TC-01)
+
+p_worker_storage -down-> p_storage_in : <b>Connector: Audio Stream / S3 API</b>\n[Tải luồng âm thanh để giải mã Whisper]
+
+p_worker_db -down-> p_db_in : <b>Connector: SQL / Connection Pool</b>\n[Sync SQL over TCP:5432]\n• UPDATE parse_status='COMPLETED', sanitized_text=...\n• INSERT INTO ai_logs
+
+p_gw_db -down-> p_db_in : <b>Connector: SQL Repository / Connection Pool</b>\n[Sync SQL over TCP:5432 via DAO Layer]\n• INSERT bản ghi PENDING ban đầu\n• SELECT parse_status, sanitized_text phục vụ polling
+
+' ====================================================================
+' ARCHITECTURAL LEGEND
+' ====================================================================
+legend bottom left
+    |= Ký hiệu |= Phân loại C&C |= Mô tả ý nghĩa runtime & Giao thức |
+    | <color:#263238><b>Component Box</b></color> | <b>Principal Processing Component</b> | Đơn vị tính toán / xử lý độc lập tại thời điểm runtime (WebClient, APIGateway, Worker). |
+    | <color:#E65100><b>Queue Box</b></color> | <b>Message Broker Component</b> | Bộ đệm thông điệp trung gian phân tán, đảm bảo tính sẵn sàng cao và giải phóng áp lực tải. |
+    | <color:#4A148C><b>Database Box</b></color> | <b>Persistent Storage Component</b> | Hệ thống cơ sở dữ liệu quan hệ và kho tệp âm thanh mã hóa bền vững. |
+    | <color:#0288D1><b>Port (o:)</b></color> | <b>Interaction Point (Cổng)</b> | Điểm gắn kết giao tiếp được định nghĩa rõ của cấu phần (cung cấp hoặc yêu cầu dịch vụ). |
+    | <color:#1565C0><b>Solid Arrow</b></color> | <b>Connector (Đầu nối)</b> | Kênh truyền thông trung gian thực thi giao thức (HTTPS, AMQP, S3 API, SQL/TCP) gắn kết các Port. |
+    | <color:#2E7D32><b>Worker Pool</b></color> | <b>Concurrency Pattern</b> | Nhiều worker processes cạnh tranh nhận việc (Competing Consumers), xử lý song song với QoS prefetch=1. |
+endlegend
+@enduml

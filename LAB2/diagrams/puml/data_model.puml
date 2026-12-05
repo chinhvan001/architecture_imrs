@@ -1,0 +1,132 @@
+@startuml
+skinparam linetype ortho
+skinparam roundCorner 8
+skinparam shadowing false
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam titleFontSize 13
+skinparam titleFontStyle bold
+
+' Tùy biến bảng thực thể
+skinparam entity {
+    BackgroundColor #FFFFFF
+    BorderColor #263238
+    HeaderBackgroundColor #ECEFF1
+}
+
+title Sơ đồ Quan hệ Thực thể Dữ liệu Tĩnh (Data Model - Entity Relationship Diagram)\nHệ thống Bệnh án Thông minh (Intelligent Medical Record System - IMRS)
+
+' ====================================================================
+' ĐỊNH NGHĨA CÁC THỰC THỂ DỮ LIỆU
+' ====================================================================
+
+entity "Patient\n(Bệnh nhân)" as Patient {
+    * id : UUID <<PK>>
+    --
+    * mrn : VARCHAR(32) <<UNIQUE>>
+    * full_name_masked : VARCHAR(128)
+    * birth_year : INTEGER
+    * gender : VARCHAR(16)
+    blood_group : VARCHAR(8)
+    * phone_hash : VARCHAR(64)
+    address_city : VARCHAR(64)
+    * created_at : TIMESTAMPTZ
+    * updated_at : TIMESTAMPTZ
+}
+
+entity "Doctor\n(Bác sĩ / Cán bộ y tế)" as Doctor {
+    * id : UUID <<PK>>
+    --
+    * employee_code : VARCHAR(32) <<UNIQUE>>
+    * full_name : VARCHAR(128)
+    * department : VARCHAR(64)
+    * role_name : VARCHAR(32)
+    * is_active : BOOLEAN
+    * created_at : TIMESTAMPTZ
+}
+
+entity "MedicalRecord\n(Hồ sơ bệnh án)" as MedicalRecord {
+    * id : UUID <<PK>>
+    --
+    * patient_id : UUID <<FK>>
+    * doctor_id : UUID <<FK>>
+    record_type : VARCHAR(32) <<Nullable giai đoạn PENDING>>
+    * raw_file_uri : VARCHAR(512)
+    file_hash_sha256 : VARCHAR(64) <<Nullable giai đoạn PENDING>>
+    encrypted_raw_text : BYTEA <<AES-256 GCM, Nullable giai đoạn PENDING>>
+    sanitized_text : TEXT <<PII-Redacted, Nullable giai đoạn PENDING>>
+    * parse_status : VARCHAR(32) <<PENDING, PROCESSING, COMPLETED, FAILED>>
+    retry_count : INTEGER <<Default 0>>
+    error_code : VARCHAR(64) <<Nullable>>
+    visit_date : DATE <<Nullable giai đoạn PENDING>>
+    * uploaded_at : TIMESTAMPTZ
+    verified_at : TIMESTAMPTZ
+}
+
+entity "MedicalEntity\n(Thực thể y khoa NER)" as MedicalEntity {
+    * id : UUID <<PK>>
+    --
+    * medical_record_id : UUID <<FK>>
+    * entity_type : VARCHAR(32)
+    * raw_mention_text : VARCHAR(256)
+    * normalized_name : VARCHAR(256)
+    standard_code : VARCHAR(64)
+    * confidence_score : NUMERIC(5,4)
+    * is_verified : BOOLEAN
+    * created_at : TIMESTAMPTZ
+}
+
+entity "AILog\n(Nhật ký truy vấn AI & Audit)" as AILog {
+    * id : UUID <<PK>>
+    --
+    * doctor_id : UUID <<FK>>
+    patient_id : UUID <<FK, Nullable>>
+    medical_record_id : UUID <<FK, Nullable>>
+    * query_type : VARCHAR(32)
+    * sanitized_query : TEXT
+    ai_response_text : TEXT <<Nullable - Trống khi bị chặn tại Gateway>>
+    retrieved_chunk_ids : JSONB <<Nullable>>
+    served_by_model : VARCHAR(64) <<Nullable>>
+    prompt_tokens : INTEGER <<Nullable>>
+    completion_tokens : INTEGER <<Nullable>>
+    ttft_ms : INTEGER <<Nullable>>
+    * total_latency_ms : INTEGER
+    * is_fallback : BOOLEAN
+    * security_alert_flag : BOOLEAN
+    * created_at : TIMESTAMPTZ
+}
+
+' ====================================================================
+' CÁC MỐI QUAN HỆ VÀ BỘI SỐ (MULTIPLICITIES - CROW'S FOOT NOTATION)
+' ====================================================================
+
+' 1 Bệnh nhân có từ 0 đến nhiều bệnh án (1 đến 0..*)
+Patient ||--o{ MedicalRecord : "1 .. 0..*\n(sở hữu hồ sơ)"
+
+' 1 Bác sĩ phụ trách / lập 0 đến nhiều bệnh án (1 đến 0..*)
+Doctor ||--o{ MedicalRecord : "1 .. 0..*\n(lập bệnh án)"
+
+' 1 Bệnh án bóc tách được 0 đến nhiều thực thể y khoa (1 đến 0..*)
+MedicalRecord ||--o{ MedicalEntity : "1 .. 0..*\n(trích xuất NER)"
+
+' 1 Bác sĩ thực hiện 0 đến nhiều lượt truy vấn AI (1 đến 0..*)
+Doctor ||--o{ AILog : "1 .. 0..*\n(thực hiện truy vấn)"
+
+' 1 Bệnh nhân có thể được gắn kết với 0 đến nhiều lượt truy vấn AI (1 đến 0..*)
+Patient ||--o{ AILog : "1 .. 0..*\n(được tra cứu)"
+
+' 1 Bệnh án có thể được đối soát trong 0 đến nhiều nhật ký AI (1 đến 0..*)
+MedicalRecord ||--o{ AILog : "1 .. 0..*\n(được tham chiếu)"
+
+' ====================================================================
+' BẢN CHÚ GIẢI (LEGEND) CẤU TRÚC DỮ LIỆU & QUAN HỆ THỰC THỂ
+' ====================================================================
+legend bottom right
+    |= Ký hiệu |= Ý nghĩa trong Sơ đồ Thực thể Dữ liệu (ERD) |= Minh họa trong Hệ thống IMRS |
+    | <b><<PK>></b> | <b>Primary Key (Khóa chính)</b> | Khóa định danh duy nhất của bản ghi (UUID v4 ngẫu nhiên). |
+    | <b><<FK>></b> | <b>Foreign Key (Khóa ngoại)</b> | Khóa tham chiếu bảo toàn tính toàn vẹn dữ liệu (Referential Integrity). |
+    | <b>* (Dấu sao)</b> | <b>Mandatory Column (Bắt buộc)</b> | Cột NOT NULL, bắt buộc có giá trị khi khởi tạo (các cột Nullable phục vụ ghi log khi bị Gateway chặn). |
+    | <b><U+007C><U+007C>--o{</b> | <b>One-to-Zero-or-Many (1 đến 0..*)</b> | 1 Patient có 0 hoặc nhiều MedicalRecord; 1 Doctor có 0 hoặc nhiều AILog. |
+    | <b>JSONB / TEXT</b> | <b>Semi-structured Data Types</b> | Lưu trữ danh sách chunk vector từ Qdrant và nội dung đã che PII. |
+endlegend
+@enduml

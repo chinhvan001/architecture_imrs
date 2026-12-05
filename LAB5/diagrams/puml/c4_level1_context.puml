@@ -1,0 +1,26 @@
+@startuml
+!include <C4/C4_Context>
+
+title Hệ thống Bệnh án Thông minh (IMRS) - Sơ đồ Ngữ cảnh C4 Level 1
+
+Person(doctor, "Bác sĩ / Nhân viên Y tế", "Thực hiện thăm khám, nhập liệu giọng nói, tra cứu phác đồ và quản lý bệnh án.")
+Person(patient, "Bệnh nhân", "Tra cứu tóm tắt hồ sơ khám bệnh đã ẩn danh PII và lịch tái khám qua cổng nội bộ.")
+Person(admin, "Quản trị viên An ninh", "Giám sát nhật ký kiểm toán AI, cấu hình hạn ngạch và phân quyền.")
+
+Enterprise_Boundary(hospital, "Ranh giới Mạng Nội bộ Bệnh viện (Air-Gapped - Ràng buộc TC-02)") {
+  System(imrs, "Hệ thống Bệnh án Thông minh (IMRS)", "Tiếp nhận số hóa bệnh án, bóc tách thực thể NER BioBERT, giải mã âm thanh Whisper và trợ lý tra cứu phác đồ RAG.")
+  System_Ext(his, "Hệ thống HIS / EHR Bệnh viện", "Cung cấp hồ sơ bệnh nhân điện tử gốc, xác thực danh tính LDAP/SSO và đồng bộ mã khoa phòng.")
+  System_Ext(clinical_kb, "Kho Phác đồ Điều trị Chuẩn", "Lưu trữ 5.000 tài liệu PDF hướng dẫn chuyên môn và quy chuẩn điều trị của Bộ Y tế.")
+}
+
+System_Ext(internet, "Dịch vụ Đám mây Công cộng (OpenAI, AWS)", "BỊ CẤM KẾT NỐI TUYỆT ĐỐI theo ràng buộc an toàn dữ liệu y tế TC-02.")
+
+Rel(doctor, imrs, "Tra cứu phác đồ, tải ghi âm, xem bệnh án", "HTTPS / Web GUI")
+Rel(patient, imrs, "Xem tóm tắt bệnh án được cấp phép", "HTTPS / Patient Portal")
+Rel(admin, imrs, "Giám sát an toàn, kiểm toán vi phạm PII", "HTTPS / Security Dashboard")
+Rel(imrs, his, "Xác thực danh tính & đồng bộ dữ liệu bệnh án", "HL7 FHIR / REST API")
+Rel(imrs, clinical_kb, "Đồng bộ phác đồ nội bộ định kỳ", "Local File Sync / SMB")
+Rel_Neighbor(imrs, internet, "CHẶN 100% MỌI KẾT NỐI OUTBOUND RA INTERNET", "Firewall Blocked (0 outbound)")
+
+SHOW_LEGEND()
+@enduml

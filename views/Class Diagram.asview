@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="ASCII"?>
+<xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:model="http://architecturestudio_project_model/1.0" xmlns:notation="http://www.eclipse.org/gmf/runtime/1.0.1/notation">
+  <model:View rationale="S&#x1a1; &#x111;&#x1ed3; L&#x1edb;p T&#x129;nh (Class Diagram) &#x111;&#x1eb7;c t&#x1ea3; c&#x1ea5;u tr&#xfa;c chi ti&#x1ebf;t c&#x1ee7;a module RecordParser, c&#xe1;c l&#x1edb;p th&#x1ef1;c th&#x1ec3; PatientRecord, MedicalEntities v&#xe0; giao di&#x1ec7;n INERExtractor theo Strategy Pattern.">
+    <viewItems xsi:type="model:Element" name="PatientRecord" responsibilities="L&#x1b0;u gi&#x1eef; d&#x1eef; li&#x1ec7;u b&#x1ec7;nh &#xe1;n th&#xf4; v&#xe0; d&#x1eef; li&#x1ec7;u &#x111;&#xe3; che PII, ki&#x1ec3;m tra checksum SHA-256." sRelationships="/0/@viewItems.6">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.0/@elementTypes.1"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="RecordParser" responsibilities="Module b&#xf3;c t&#xe1;ch b&#x1ec7;nh &#xe1;n, &#x111;i&#x1ec1;u ph&#x1ed1;i extractor v&#xe0; sinh k&#x1ebf;t qu&#x1ea3; MedicalEntities." sRelationships="/0/@viewItems.7 /0/@viewItems.8" tRelationships="/0/@viewItems.6">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.0/@elementTypes.1"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="MedicalEntities" responsibilities="T&#x1ead;p h&#x1ee3;p c&#xe1;c th&#x1ef1;c th&#x1ec3; y khoa b&#xf3;c t&#xe1;ch &#x111;&#x1b0;&#x1ee3;c k&#xe8;m &#x111;i&#x1ec3;m tin c&#x1ead;y, xu&#x1ea5;t b&#x1ea3;n d&#x1ea1;ng JSON." tRelationships="/0/@viewItems.7">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.0/@elementTypes.1"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="INERExtractor" responsibilities="Interface chi&#x1ebf;n l&#x1b0;&#x1ee3;c (Strategy Pattern) quy &#x111;&#x1ecb;nh h&#x1ee3;p &#x111;&#x1ed3;ng b&#xf3;c t&#xe1;ch th&#x1ef1;c th&#x1ec3; y khoa." tRelationships="/0/@viewItems.8 /0/@viewItems.9">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.0/@elementTypes.1"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="LocalBERTExtractor" responsibilities="L&#x1edb;p hi&#x1ec7;n th&#x1ef1;c c&#x1ee5; th&#x1ec3; ch&#x1ea1;y m&#xf4; h&#xec;nh BioBERT l&#x1b0;&#x1ee3;ng t&#x1eed; h&#xf3;a tr&#xea;n GPU RTX 4090." sRelationships="/0/@viewItems.9">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.0/@elementTypes.1"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="PIIRedactor" responsibilities="Kh&#x1eed; &#x111;&#x1ecb;nh danh th&#xf4;ng tin c&#xe1; nh&#xe2;n nh&#x1ea1;y c&#x1ea3;m theo TC-02 v&#xe0; ASR-SEC-01.">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.0/@elementTypes.1"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="uses" responsibilities="RecordParser nh&#x1ead;n PatientRecord l&#xe0;m &#x111;&#x1ea7;u v&#xe0;o x&#x1eed; l&#xfd;." source="/0/@viewItems.0" target="/0/@viewItems.1">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.0/@relationshipTypes.1"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="creates" responsibilities="RecordParser kh&#x1ed3;i t&#x1ea1;o v&#xe0; tr&#x1ea3; v&#x1ec1; MedicalEntities." source="/0/@viewItems.1" target="/0/@viewItems.2">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.0/@relationshipTypes.1"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="delegates to" responsibilities="RecordParser g&#x1ecd;i b&#x1ed9; tr&#xed;ch xu&#x1ea5;t qua interface INERExtractor." source="/0/@viewItems.1" target="/0/@viewItems.3">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.0/@relationshipTypes.1"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="implements" responsibilities="LocalBERTExtractor c&#xe0;i &#x111;&#x1eb7;t interface INERExtractor." source="/0/@viewItems.4" target="/0/@viewItems.3">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.0/@relationshipTypes.0"/>
+    </viewItems>
+    <viewInfo href="../LAB.asproj#/0/@folderContainer/@folders.0/@viewInfos.2"/>
+  </model:View>
+  <notation:Diagram type="ArchitectureStudio" element="/0" name="Class Diagram" measurementUnit="Pixel">
+    <children type="2001" element="/0/@viewItems.0">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="162" y="144" width="200" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.1">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="340" y="80" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.2">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="640" y="80" width="200" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.3">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="340" y="260" width="220" height="80"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.4">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="340" y="400" width="220" height="90"/>
+    </children>
+    <styles xsi:type="notation:DiagramStyle"/>
+  </notation:Diagram>
+</xmi:XMI>

@@ -1,0 +1,194 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam classFontSize 12
+skinparam classFontStyle bold
+
+' Palette màu sắc trực quan
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #263238
+    ArrowColor #37474F
+}
+skinparam interface {
+    BackgroundColor #E1F5FE
+    BorderColor #0288D1
+}
+skinparam enum {
+    BackgroundColor #FFF8E1
+    BorderColor #FFA000
+}
+
+title Sơ đồ Lớp Tĩnh - Phân hệ Xử lý Bệnh án RecordParser (Static Class Diagram)\nHệ thống Bệnh án Thông minh (Intelligent Medical Record System - IMRS)
+
+' ====================================================================
+' ĐỊNH NGHĨA CÁC ENUM
+' ====================================================================
+enum EntityType <<enumeration>> {
+    + DISEASE_NAME
+    + MEDICATION
+    + DOSAGE
+    + SYMPTOM
+    + CLINICAL_PROCEDURE
+    + LAB_VALUE
+}
+
+enum ProcessingStatus <<enumeration>> {
+    + UPLOADED
+    + PRE_SANITIZED
+    + PARSED_PENDING_REVIEW
+    + CLINICALLY_VERIFIED
+    + REJECTED
+}
+
+enum DocumentType <<enumeration>> {
+    + PDF_SCAN
+    + PRESCRIPTION_IMAGE
+    + DISCHARGE_SUMMARY
+    + LAB_REPORT
+}
+
+' ====================================================================
+' ĐỊNH NGHĨA CÁC LỚP CHÍNH
+' ====================================================================
+
+class PatientRecord {
+    - recordId: String
+    - patientId: String
+    - rawText: String
+    - sanitizedText: String
+    - fileType: DocumentType
+    - fileSizeInBytes: long
+    - uploadedAt: DateTime
+    - status: ProcessingStatus
+    - checksumSha256: String
+    - isSanitized: boolean
+    --
+    + getRecordId(): String
+    + getPatientId(): String
+    + getRawText(): String
+    + getSanitizedText(): String
+    + setSanitizedText(text: String): void
+    + updateStatus(newStatus: ProcessingStatus): void
+    + isSanitized(): boolean
+    + validateChecksum(): boolean
+}
+
+interface INERExtractor <<interface>> {
+    + extractEntities(clinicalText: String): List<MedicalEntity>
+    + getSupportedEntityTypes(): List<EntityType>
+    + getEngineMetadata(): String
+}
+
+class LocalBERTExtractor {
+    - modelWeightsPath: String
+    - device: String = "cuda:0"
+    - batchSize: int = 16
+    - maxSequenceLength: int = 512
+    - isQuantized: boolean = true
+    --
+    + extractEntities(clinicalText: String): List<MedicalEntity>
+    + getSupportedEntityTypes(): List<EntityType>
+    + getEngineMetadata(): String
+    - tokenize(text: String): List<String>
+    - runInference(tokens: List<String>): List<MedicalEntity>
+}
+
+class PIIRedactor {
+    - regexRules: List<String>
+    - dictionaryTrie: Map<String, String>
+    - redactionMask: String = "[REDACTED_PII]"
+    - isAuditLogged: boolean = true
+    --
+    + redactPII(inputText: String): String
+    + scanSensitiveTokens(text: String): List<String>
+    + verifySanitization(text: String): boolean
+    - logRedactionAudit(recordId: String, matchCount: int): void
+}
+
+class RecordParser {
+    - parserVersion: String = "2.1.0"
+    - minConfidenceThreshold: float = 0.75
+    - maxTokenLength: int = 4096
+    - isStrictParsing: boolean = true
+    - piiRedactor: PIIRedactor
+    - nerExtractor: INERExtractor
+    --
+    + parseRecord(record: PatientRecord): MedicalEntities
+    + preValidate(record: PatientRecord): boolean
+    + segmentSections(rawText: String): Map<String, String>
+    + filterLowConfidence(entities: MedicalEntities, threshold: float): MedicalEntities
+    + setExtractionEngine(engine: INERExtractor): void
+    + getParserMetrics(): Map<String, Object>
+}
+
+class MedicalEntity {
+    - entityId: String
+    - entityType: EntityType
+    - rawMentionText: String
+    - normalizedName: String
+    - standardCode: String
+    - startCharIndex: int
+    - endCharIndex: int
+    - confidenceScore: float
+    - isClinicallyVerified: boolean
+    --
+    + getEntityId(): String
+    + getEntityType(): EntityType
+    + getRawMentionText(): String
+    + getNormalizedName(): String
+    + getStandardCode(): String
+    + getConfidenceScore(): float
+    + isHighConfidence(): boolean
+    + markAsVerified(doctorId: String): void
+    + toFormattedString(): String
+}
+
+class MedicalEntities {
+    - collectionId: String
+    - recordId: String
+    - entitiesList: List<MedicalEntity>
+    - confidenceScores: Map<String, float>
+    - extractionTimestamp: DateTime
+    - totalEntitiesCount: int
+    --
+    + addEntity(entity: MedicalEntity): void
+    + getEntities(): List<MedicalEntity>
+    + getEntitiesByType(type: EntityType): List<MedicalEntity>
+    + getAverageConfidence(): float
+    + exportToJSON(): String
+    + exportToFHIR(): String
+    + validateCompleteness(): boolean
+}
+
+' ====================================================================
+' QUAN HỆ GIỮA CÁC LỚP VÀ BỘI SỐ QUAN HỆ (MULTIPLICITIES)
+' ====================================================================
+
+RecordParser "1" .right.> "0..*" PatientRecord : <<uses>> Nhận đầu vào để xử lý
+RecordParser "1" -down-> "1" MedicalEntities : <<creates>> Kết xuất tập thực thể
+RecordParser "1" o-- "1" PIIRedactor : <<aggregation>> Tích hợp module che PII (dùng chung)
+RecordParser "1" o-- "1" INERExtractor : <<aggregation>> Ủy quyền bóc tách NER (Strategy)
+LocalBERTExtractor .up.|> INERExtractor : <<realization>> Cài đặt trích xuất BioBERT
+
+MedicalEntities "1" *-- "0..*" MedicalEntity : <<composition>> Chứa danh sách thực thể
+MedicalEntity "0..*" ..> EntityType : <<typed>> Phân loại kiểu thực thể
+PatientRecord "0..*" ..> ProcessingStatus : <<state>> Trạng thái vòng đời
+PatientRecord "0..*" ..> DocumentType : <<format>> Định dạng tệp y tế
+
+' ====================================================================
+' BẢN CHÚ GIẢI (LEGEND) CHI TIẾT
+' ====================================================================
+legend bottom right
+    |= Ký hiệu |= Loại quan hệ |= Ý nghĩa & Ví dụ trong Mô hình |
+    | <color:#37474F><b>Dashed with Arrow (..>)</b></color> | <b>Dependency (Phụ thuộc)</b> | Một lớp sử dụng lớp hoặc Enum khác làm kiểu dữ liệu/tham số. Ví dụ: MedicalEntity ..> EntityType. |
+    | <color:#37474F><b>Solid with Arrow (-->)</b></color> | <b>Creation / Navigation</b> | Lớp này khởi tạo và điều hướng đối tượng lớp khác. Ví dụ: RecordParser <<creates>> MedicalEntities. |
+    | <color:#0288D1><b>Dashed with Triangle (..<U+007C>>)</b></color> | <b>Realization (Hiện thực)</b> | Lớp cụ thể cài đặt một Interface hợp đồng. Ví dụ: LocalBERTExtractor ..<U+007C>> INERExtractor. |
+    | <color:#263238><b>Solid with Filled Diamond (*--)</b></color> | <b>Composition (Hợp thành)</b> | Quan hệ sở hữu vòng đời chặt chẽ (phần tử con không tồn tại độc lập). Ví dụ: MedicalEntities *-- MedicalEntity. |
+    | <color:#263238><b>Solid with Hollow Diamond (o--)</b></color> | <b>Aggregation (Tổng hợp)</b> | Quan hệ "has-a" lỏng lẻo, phần tử con có thể tồn tại độc lập / dùng chung. Ví dụ: RecordParser o-- PIIRedactor. |
+    | <b>"1", "0..*", "1..*"</b> | <b>Multiplicities (Bội số)</b> | Chỉ số số lượng đối tượng tham gia liên kết ở hai đầu mối quan hệ. |
+endlegend
+@enduml

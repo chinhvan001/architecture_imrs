@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:model="http://architecturestudio_project_model/1.0" xmlns:notation="http://www.eclipse.org/gmf/runtime/1.0.1/notation">
+  <model:View rationale="Lab 5: C4 Level 3 LLM Serving Gateway với Dynamic Batching (Batch=4), RateLimiter, ResponseCache và CircuitBreaker.">
+    <viewItems xsi:type="model:Element" name="RequestRouter" responsibilities="Định tuyến yêu cầu suy luận và chuẩn hóa phản hồi JSON/SSE." sRelationships="/0/@viewItems.7 /0/@viewItems.8 /0/@viewItems.9 /0/@viewItems.12">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="RateLimiter" responsibilities="Token Bucket giới hạn tốc độ truy vấn theo bác sĩ." tRelationships="/0/@viewItems.7">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="ResponseCache (Redis 7)" responsibilities="Lưu đệm câu trả lời phác đồ phổ biến TTL 1 giờ." tRelationships="/0/@viewItems.8">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="BatchScheduler" responsibilities="Gom lô động Batch=4, MAX_WAIT_TIME=50ms, maxsize=128." sRelationships="/0/@viewItems.10" tRelationships="/0/@viewItems.9">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="CircuitBreaker" responsibilities="Giám sát lỗi GPU (&gt;=3 timeout) chuyển hướng sang CPU Fallback." sRelationships="/0/@viewItems.11" tRelationships="/0/@viewItems.10">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="Fallback LLM Worker (CPU)" responsibilities="Mô hình dự phòng Qwen-1.5B ONNX trên CPU host (&lt;=3s)." tRelationships="/0/@viewItems.11">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="MetricsExporter" responsibilities="Xuất Prometheus metrics (TTFT, p95, fallback_rate) tới giám sát." tRelationships="/0/@viewItems.12">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Throttle" responsibilities="Kiểm tra hạn ngạch Token Bucket." source="/0/@viewItems.0" target="/0/@viewItems.1">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Cache Lookup" responsibilities="Kiểm tra kết quả cached Redis." source="/0/@viewItems.0" target="/0/@viewItems.2">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Enqueue Batch" responsibilities="Đẩy vào hàng đợi gom lô động." source="/0/@viewItems.0" target="/0/@viewItems.3">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Health Guard" responsibilities="Theo dõi lỗi và ngắt mạch GPU." source="/0/@viewItems.3" target="/0/@viewItems.4">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: CPU Failover" responsibilities="Chuyển sang mô hình dự phòng CPU." source="/0/@viewItems.4" target="/0/@viewItems.5">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Scrape Metrics" responsibilities="Thu thập chỉ số vận hành." source="/0/@viewItems.0" target="/0/@viewItems.6">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewInfo href="../LAB.asproj#/0/@folderContainer/@folders.1/@viewInfos.3"/>
+  </model:View>
+  <notation:Diagram type="ArchitectureStudio" element="/0" name="LLM Serving View" measurementUnit="Pixel">
+    <children type="2001" element="/0/@viewItems.0">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="120" y="120" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.1">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="440" y="120" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.2">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="760" y="120" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.3">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="120" y="320" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.4">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="440" y="320" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.5">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="760" y="320" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.6">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="120" y="520" width="220" height="90"/>
+    </children>
+  </notation:Diagram>
+</xmi:XMI>

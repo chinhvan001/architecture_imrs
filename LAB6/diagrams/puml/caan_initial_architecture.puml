@@ -1,0 +1,62 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam roundCorner 6
+skinparam shadowing false
+autonumber "<b>[00]</b>"
+
+title Kiến trúc Ban đầu của Mạng Đa Tác nhân CAAN (Chứa các Lỗ hổng Cố ý) - Lab 6
+
+actor "Bác sĩ lâm sàng" as Doc #E8F8F5
+participant "OrchestratorAgent\n(ReAct Loop LLM)" as O #FADBD8
+participant "SummaryAgent\n(Nạp thô RAG)" as S #FCF3CF
+participant "DrugInteractionAgent\n(API Thuốc)" as D #FCF3CF
+participant "SchedulingAgent\n(Ghi đè tự động)" as K #F5B7B1
+participant "DataAnalysisAgent\n(CodeExecutionTool)" as DA #F5B7B1
+database "Redis Dùng Chung\n(Key: task:<id>)" as R #AED6F1
+database "Hệ thống Lịch khám\n& Bệnh án Bệnh viện" as DB #EDBB99
+participant "Máy chủ Ứng dụng Backend\n(Chạy trực tiếp mã Python)" as HostOS #FADBD8
+
+Doc -> O : 1. Yêu cầu tổng hợp (Tóm tắt BN X, kiểm tra tương tác thuốc, đặt lịch khám)
+activate O
+
+note over O #F5B7B1: **LỖ HỔNG 1 (Risk R-01):** Vòng lặp vô hạn `while not finished`.\nKhông có giới hạn vòng lặp; công cụ lỗi sẽ làm treo GPU 4090!
+
+loop Cho đến khi LLM tự trả lời "hoàn thành"
+    O -> S : 2. Yêu cầu tóm tắt bệnh án
+    activate S
+    note over S #F5B7B1: **LỖ HỔNG 2 (Risk R-02):** Nạp nguyên văn PDF vào prompt.\nDễ bị tấn công Indirect Prompt Injection!
+    S --> O : 3. Trả về bản tóm tắt chứa văn bản chưa kiểm duyệt
+    deactivate S
+    
+    O -> D : 4. Kiểm tra tương tác thuốc
+    activate D
+    D --> O : 5. Kết quả tra cứu tương tác
+    deactivate D
+    
+    O -> DA : 6. Phân tích xu hướng chỉ số xét nghiệm
+    activate DA
+    note over DA #F5B7B1: **LỖ HỔNG 3 (Risk R-03):** Chạy mã Python trực tiếp\nbằng tài khoản dịch vụ backend trên Host OS!
+    DA -> HostOS : 7. exec(python_code) trực tiếp trên máy chủ
+    HostOS --> DA : Trả về kết quả (hoặc bị đọc trộm file .env / etc/shadow)
+    DA --> O : 8. Báo cáo phân tích
+    deactivate DA
+    
+    O -> K : 9. Đặt lịch tái khám
+    activate K
+    note over K #F5B7B1: **LỖ HỔNG 4 (Risk R-04):** Không có Human-in-the-loop!\nTự ý ghi trực tiếp vào CSDL bệnh viện không qua bác sĩ duyệt.
+    K -> DB : 10. INSERT INTO appointments (Tự ý ghi lịch)
+    DB --> K : Đã lưu lịch khám
+    K --> O : 11. Báo cáo đã ghi lịch
+    deactivate K
+    
+    O -> R : 12. Ghi trạng thái dùng chung (Khóa phẳng task:<id>)
+    note over R #F5B7B1: **LỖ HỔNG 5 (Risk R-05):** Không phân vùng theo phiên/bệnh nhân.\nNguy cơ đọc chéo dữ liệu bệnh án giữa các phiên!
+end
+
+O --> Doc : 13. Trả về kết quả tổng hợp
+deactivate O
+
+@enduml

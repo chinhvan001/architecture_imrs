@@ -1,0 +1,58 @@
+@startuml
+!include <C4/C4_Deployment>
+
+title Sơ đồ Triển khai Hạ tầng Vật lý Mạng Nội bộ Bệnh viện (Deployment View) - Lab 5
+
+Deployment_Node(hospital_lan, "Mạng Nội bộ Bệnh viện (Air-Gapped LAN)", "Cáp quang nội bộ 10Gbps, cách ly hoàn toàn Internet theo TC-02") {
+  
+  Deployment_Node(client_node, "Máy trạm Lâm sàng (Bác sĩ)", "PC Windows 11 / Dell OptiPlex") {
+    Container(browser, "Web Browser (Chrome / Edge)", "React App", "Giao diện tra cứu phác đồ và ghi âm giọng nói.")
+  }
+
+  Deployment_Node(app_server, "Application Server Node (Máy chủ Biên)", "Dell PowerEdge R750 (2x Intel Xeon Gold, 64GB RAM, Ubuntu 22.04 LTS)") {
+    Deployment_Node(docker_app, "Docker Engine App Subsystem", "Container Runtime") {
+      Container(nginx, "Reverse Proxy / Ingress Gateway", "Nginx 1.24", "Tiếp nhận TLS 1.3 Port 443, cân bằng tải, chấm dứt SSL nội bộ.")
+      Container(imrs_backend, "IMRS Backend Container", "Python 3.11 / FastAPI", "Điều phối nghiệp vụ RAG, bóc tách NER, khử PII.")
+      Container(llm_gateway, "LLM Serving Gateway Container", "Python asyncio", "Dynamic Batching (batch=4, wait=50ms), Circuit Breaker, Rate Limiter.")
+      Container(fallback_worker, "Fallback LLM Worker", "ONNX Runtime / C++", "Mô hình dự phòng Qwen-1.5B chạy trên 8 vCPU.")
+    }
+  }
+
+  Deployment_Node(gpu_server, "AI Compute Node (Máy chủ Tính toán GPU)", "Supermicro Workstation (AMD EPYC 16-Core, 64GB RAM, 1x PCIe 4.0 x16 Slot)") {
+    Deployment_Node(gpu_card, "Phần cứng GPU Chuyên dụng (TC-01)", "1x NVIDIA GeForce RTX 4090 (24GB GDDR6X VRAM)") {
+      Container(vllm_service, "Primary LLM Inference Engine", "vLLM 0.4.2 (CUDA 12.1)", "Phục vụ Llama-3-8B-Instruct (4-bit AWQ, chiếm ~6.5GB VRAM).")
+      Container(whisper_service, "Whisper STT Inference Service", "Faster-Whisper (CUDA)", "Phục vụ giải mã âm thanh lâm sàng (chiếm ~4.2GB VRAM).")
+      Container(bge_service, "Embedding Inference Service", "PyTorch C++ LibTorch", "Mô hình nhúng BGE-M3 (chiếm ~2.1GB VRAM).")
+    }
+  }
+
+  Deployment_Node(db_server, "Data & Messaging Node (Máy chủ Dữ liệu)", "Dell PowerEdge R650 (64GB RAM, 2x NVMe SSD 1TB RAID-1)") {
+    Deployment_Node(docker_db, "Docker Engine Data Subsystem", "Container Runtime") {
+      ContainerDb(postgres, "Relational Database", "PostgreSQL 16", "Lưu trữ hồ sơ bệnh án, cấu hình phân quyền và ai_audit_logs.")
+      ContainerDb(qdrant, "Vector Database Server", "Qdrant 1.9", "Lưu trữ 200.000 vector nhúng HNSW 768d và Payload Metadata (tốn 1.8GB RAM).")
+      Container(rabbitmq, "Message Broker", "RabbitMQ 3.13", "Hàng đợi điều tiết áp lực tải (Backpressure) âm thanh và Dead-Letter Queue.")
+      Container(redis, "In-Memory Cache", "Redis 7.2", "Lưu bộ đệm ResponseCache và Token Bucket.")
+    }
+  }
+}
+
+Deployment_Node(internet_ext, "Internet / Cloud Services (OpenAI, AWS)", "External Blocked Zone") {
+  System_Ext(blocked_cloud, "Dịch vụ Ngoài Mạng", "KHÔNG THỂ TRUY CẬP")
+}
+
+Rel(browser, nginx, "Truy cập ứng dụng qua mạng LAN nội bộ", "HTTPS / TLS 1.3 (Port 443)")
+Rel(nginx, imrs_backend, "Chuyển tiếp API requests", "HTTP / 8080")
+Rel(imrs_backend, llm_gateway, "Yêu cầu suy luận prompt", "HTTP / 8000")
+
+Rel(llm_gateway, vllm_service, "Đẩy lô suy luận sang GPU (Primary)", "HTTP / REST (Port 8001)")
+Rel(llm_gateway, fallback_worker, "Chuyển hướng dự phòng khi GPU lỗi", "In-host IPC / gRPC")
+
+Rel(imrs_backend, postgres, "Truy vấn ACID bệnh án", "TCP 5432")
+Rel(imrs_backend, qdrant, "Tìm kiếm vector Pre-filtered", "gRPC 6334")
+Rel(imrs_backend, rabbitmq, "Đẩy task giải mã âm thanh", "AMQP 5672")
+Rel(whisper_service, rabbitmq, "Tiêu thụ task âm thanh (prefetch=1)", "AMQP Push")
+
+Rel_Back_Neighbor(hospital_lan, internet_ext, "TƯỜNG LỬA PHẦN CỨNG CHẶN 100% OUTBOUND", "Hardware Air-Gapped Firewall (Drop all)")
+
+SHOW_LEGEND()
+@enduml

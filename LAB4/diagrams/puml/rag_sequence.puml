@@ -1,0 +1,82 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam roundCorner 6
+skinparam shadowing false
+autonumber "<b>[00]</b>"
+
+title Sơ đồ Tuần tự Truy vấn Phác đồ RAG có Lọc Quyền & Xử lý Ngoại lệ (Lab 4)
+
+actor "Bác sĩ lâm sàng\n[Doctor]" as Doc #E8F8F5
+participant "WebClient\n(React UI)" as UI #E8F8F5
+participant "APIGateway\n(Reverse Proxy)" as GW #FCF3CF
+participant "AccessPolicy\n(RBAC Engine)" as RBAC #FADBD8
+participant "QueryOrchestrator\n(FastAPI)" as QO #EDBB99
+participant "ResponseCache\n(Redis)" as Cache #FCF3CF
+participant "EmbeddingService\n(BGE-M3)" as Embed
+participant "VectorDBConnector\n(Qdrant 1.9)" as Qdrant #D5F5E3
+participant "PIIRedactor\n(Bảo vệ PII)" as PII #F5B7B1
+participant "LLM Serving\n(RTX 4090)" as LLM #D2B4DE
+database "PostgreSQL 16\n(AILog)" as DB #AED6F1
+
+Doc -> UI : 1. Đặt câu hỏi phác đồ lâm sàng
+activate UI
+UI -> GW : POST /api/v1/rag/query\nHeaders: Bearer <JWT_Token>\nBody: {"question": "..."}
+activate GW
+
+GW -> RBAC : 2. VerifyToken & ExtractClaims(JWT)
+activate RBAC
+RBAC --> GW : Claims: {user_id: 104, role: "ROLE_DOCTOR", dept_id: "TIM_MACH"}
+deactivate RBAC
+
+GW -> QO : 3. DispatchQuery(question, auth_context)
+activate QO
+
+QO -> Cache : 4. GET cache:hash(question, role)
+activate Cache
+Cache --> QO : Cache Miss (nil)
+deactivate Cache
+
+QO -> Embed : 5. GenerateEmbedding(question)
+activate Embed
+Embed --> QO : query_vector [768 dimensions]
+deactivate Embed
+
+QO -> Qdrant : 6. SearchSimilar(query_vector, top_k=5,\n    filter={"allowed_role": "ROLE_DOCTOR", "dept_id": ["TIM_MACH", "GENERAL"]})
+activate Qdrant
+Qdrant --> QO : matching_chunks: List[ChunkMetadata] (độ trễ <= 15ms)
+deactivate Qdrant
+
+alt Trường hợp 1: Tìm thấy tài liệu phác đồ phù hợp (matching_chunks > 0)
+    QO -> PII : 7. RedactSensitiveEntities(matching_chunks, question)
+    activate PII
+    PII --> QO : sanitized_context (0.0% PII leak)
+    deactivate PII
+    
+    QO -> LLM : 8. StreamGenerateAnswer(system_prompt, sanitized_context, question)
+    activate LLM
+    LLM --> QO : Stream token chunk 1 (TTFT <= 1.5s)\n+ Token chunk 2..N có trích dẫn [DOC-001]
+    deactivate LLM
+    
+    QO -> Cache : 9. SET cache:hash(question, role) = response (TTL: 3600s)
+    
+    QO -> DB : 10. INSERT INTO ai_audit_logs\n(user_id, question, ttft_ms, tokens, is_fallback=false, doc_ids)
+    
+    QO --> GW : 11. Stream Server-Sent Events (SSE)
+    GW --> UI : 12. Hiển thị câu trả lời từng token + Trích dẫn nguồn tài liệu
+    UI --> Doc : Xem câu trả lời có căn cứ phác đồ chuẩn xác
+
+else Trường hợp 2: Không tìm thấy tài liệu phù hợp trong phạm vi phân quyền (matching_chunks == 0)
+    QO -> DB : 13. INSERT INTO ai_audit_logs\n(user_id, question, status="NO_RELEVANT_DOCS", security_flag=false)
+    QO --> GW : 14. HTTP 200 OK\n{"answer": "Không tìm thấy phác đồ điều trị phù hợp trong danh mục được phân quyền.", "citations": []}
+    GW --> UI : 15. Thông báo phản hồi an toàn
+    UI --> Doc : Hiển thị khuyến nghị liên hệ bộ phận Thư viện / Khoa chuyên môn
+end
+
+deactivate QO
+deactivate GW
+deactivate UI
+
+@enduml

@@ -1,0 +1,38 @@
+@startuml C4_Elements
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+
+LAYOUT_WITH_LEGEND()
+
+title Sơ đồ Ngữ cảnh Hệ thống - IMRS (System Context Diagram - C4 Level 1)\nHệ thống Bệnh án Thông minh (Intelligent Medical Record System - IMRS)
+
+Person(patient, "Bệnh nhân", "Đối tượng được khám và điều trị; dữ liệu nhân thân và bệnh án được bảo vệ nghiêm ngặt theo luật PII.")
+Person(doctor, "Bác sĩ / Nhân viên y tế", "Người dùng lâm sàng thực hiện tra cứu phác đồ điều trị, đọc gợi ý AI, tải lên hồ sơ bệnh án phi cấu trúc và ghi âm lời dặn.")
+Person(admin, "Quản trị viên an ninh", "Giám sát an ninh hệ thống, kiểm soát truy cập dữ liệu PII và phân tích nhật ký kiểm toán (ASR-SEC-01).")
+
+Enterprise_Boundary(hospital, "Mạng nội bộ bệnh viện (Cô lập Air-Gapped — Ràng buộc TC-02)") {
+    System(imrs, "Intelligent Medical Record System (IMRS)", "Hệ thống lõi quản lý, số hóa hồ sơ y tế, trích xuất thực thể lâm sàng (NER) và hỗ trợ tra cứu phác đồ điều trị qua AI (RAG cục bộ).")
+    
+    System(llm_service, "Dịch vụ LLM nội bộ", "Hệ thống con AI nội bộ: vLLM / Ollama chạy mô hình cục bộ trên 1 GPU NVIDIA RTX 4090 24GB VRAM (TC-01).")
+    System(alert_channel, "Kênh cảnh báo an ninh nội bộ", "Hệ thống con nội bộ: Bắt giữ sự cố và phát cảnh báo an ninh tức thì (ASR-SEC-01).")
+    
+    System_Ext(his, "Hệ thống HIS / EHR & Định danh", "Hệ thống quản lý thông tin bệnh viện trung tâm, lưu trữ hồ sơ bệnh án gốc và xác thực phân quyền SSO/LDAP theo khoa phòng.")
+    System_Ext(clinical_kb, "Kho tài liệu phác đồ lâm sàng", "Kho phác đồ điều trị và hướng dẫn lâm sàng chuẩn mực của Bộ Y tế và Bệnh viện phục vụ lập chỉ mục RAG.")
+}
+
+System_Ext(internet, "Internet / Cloud AI Services", "NGOÀI PHẠM VI HỆ THỐNG — Tuyệt đối cấm kết nối ra ngoài theo luật an toàn dữ liệu y tế (Ràng buộc TC-02 Air-Gapped).")
+
+Rel(doctor, patient, "Khám lâm sàng, ghi âm lời dặn", "Trực tiếp")
+Rel(doctor, imrs, "Tải bệnh án, hỏi đáp phác đồ (HTTPS, giọng nói)", "HTTPS / Web GUI")
+Rel(admin, imrs, "Vận hành, xem nhật ký bảo mật", "HTTPS / Admin Console")
+
+Rel(imrs, his, "Đồng bộ bệnh án & xác thực SSO/LDAP", "HL7 / FHIR API, LDAP/OIDC")
+Rel(imrs, clinical_kb, "Đồng bộ và lập chỉ mục vector phác đồ", "REST API / gRPC")
+
+Rel(imrs, llm_service, "Prompt đã che PII → Stream kết quả", "Internal HTTP / IPC (TC-01)")
+Rel(imrs, alert_channel, "Cảnh báo tấn công / sự cố LLM", "Internal Bus (ASR-SEC-01)")
+Rel(alert_channel, admin, "Thông báo cảnh báo khẩn cấp", "Notification / Internal Alert")
+
+' Ràng buộc TC-02: Hoàn toàn cấm kết nối (No connection) giữa IMRS và Internet bên ngoài
+imrs ..[#red].. internet : "<color:red><b>[CẤM KẾT NỐI - TC-02 Air-Gapped]</b></color>\nFirewall chặn triệt để (Không có kết nối logic / vật lý)"
+
+@enduml

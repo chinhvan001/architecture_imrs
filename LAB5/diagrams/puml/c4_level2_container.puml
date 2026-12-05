@@ -1,0 +1,41 @@
+@startuml
+!include <C4/C4_Container>
+
+title Hệ thống Bệnh án Thông minh (IMRS) - Sơ đồ Phân rã Container C4 Level 2
+
+Person(doctor, "Bác sĩ / Nhân viên Y tế", "Truy cập giao diện lâm sàng trên trình duyệt.")
+Person(admin, "Quản trị viên An ninh", "Theo dõi dashboard kiểm toán an ninh.")
+
+System_Boundary(imrs, "Hệ thống Bệnh án Thông minh (IMRS) [Air-Gapped]") {
+  Container(web_app, "Web Client Application", "React, TypeScript, Tailwind", "Giao diện người dùng một trang (SPA), hỗ trợ ghi âm trực tiếp và streaming phản hồi RAG.")
+  Container(api_gw, "API Gateway", "Nginx, FastAPI Reverse Proxy", "Cổng biên duy nhất tiếp nhận kết nối, chứng thực JWT, cân bằng tải và kiểm soát lưu lượng.")
+  Container(backend, "IMRS Backend Service", "Python 3.11, FastAPI", "Điều phối nghiệp vụ bệnh án, trích xuất NER, phân quyền truy cập và điều phối truy vấn RAG.")
+  Container(llm_gw, "LLM Serving Gateway", "Python, asyncio, vLLM Client", "Quản lý gom lô động (Dynamic Batching), ngắt mạch (Circuit Breaker) và điều hướng suy luận AI.")
+  
+  ContainerDb(vector_db, "Vector Store Database", "Qdrant 1.9 (Rust On-Premise)", "Lưu trữ chỉ mục vector 768 chiều và payload metadata phục vụ tìm kiếm tương đồng Cosine.")
+  ContainerDb(rel_db, "Relational Database", "PostgreSQL 16", "Lưu trữ bệnh án có cấu trúc, hồ sơ người dùng, phân quyền RBAC và bảng nhật ký kiểm toán ai_audit_logs.")
+  Container(msg_queue, "Message Broker", "RabbitMQ 3.13", "Hàng đợi điều phối xử lý tệp ghi âm giọng nói bất đồng bộ và Dead-Letter Queue (DLQ).")
+  Container(worker_pool, "Transcription Worker Pool", "Python, Whisper Medium", "Cụm worker chạy ngầm giải mã giọng nói lời dặn lâm sàng thành văn bản trên GPU RTX 4090.")
+}
+
+System_Ext(his, "Hệ thống HIS / EHR Bệnh viện", "Hệ thống quản lý thông tin bệnh viện hiện hữu.")
+
+Rel(doctor, web_app, "Tương tác khám bệnh & tra cứu", "HTTPS / Browser")
+Rel(admin, web_app, "Giám sát hệ thống & xem log", "HTTPS / Browser")
+
+Rel(web_app, api_gw, "Gửi API requests có chữ ký số", "JSON / HTTPS (TLS 1.3)")
+Rel(api_gw, backend, "Chuyển tiếp yêu cầu đã xác thực", "HTTP / REST (In-cluster)")
+
+Rel(backend, vector_db, "Tìm kiếm tương đồng Cosine có lọc Pre-filter", "gRPC Port 6334")
+Rel(backend, rel_db, "Đọc/ghi hồ sơ bệnh án và nhật ký AILog", "SQL / TCP Port 5432")
+Rel(backend, msg_queue, "Publish tác vụ âm thanh ghi âm", "AMQP 0-9-1 (TCP 5672)")
+Rel(backend, llm_gw, "Gửi yêu cầu suy luận prompt RAG", "HTTP/REST, Server-Sent Events")
+
+Rel(msg_queue, worker_pool, "Phân phối tác vụ giải mã (prefetch=1)", "AMQP Push")
+Rel(worker_pool, rel_db, "Lưu kết quả bóc tách bệnh án", "SQL / TCP Port 5432")
+
+Rel(llm_gw, backend, "Stream kết quả sinh từng token", "HTTP Chunked / SSE")
+Rel(backend, his, "Đồng bộ thông tin bệnh nhân", "HL7 FHIR API")
+
+SHOW_LEGEND()
+@enduml

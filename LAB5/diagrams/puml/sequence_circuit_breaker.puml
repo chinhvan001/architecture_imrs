@@ -1,0 +1,93 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam roundCorner 6
+skinparam shadowing false
+autonumber "<b>[00]</b>"
+
+title Sơ đồ Tuần tự Kịch bản Lỗi Circuit Breaker (Closed -> Open -> Half-Open -> Fallback) - Lab 5
+
+actor "Bác sĩ lâm sàng" as Doc #E8F8F5
+participant "WebClient (React)" as UI #E8F8F5
+participant "IMRS Backend" as Backend #EDBB99
+participant "LLM Serving Gateway" as GW #FCF3CF
+participant "CircuitBreaker\n(State Machine)" as CB #FADBD8
+participant "Primary LLM Worker\n(GPU RTX 4090)" as GPU #D2B4DE
+participant "Fallback LLM Worker\n(CPU Host x86)" as CPU #D5F5E3
+database "PostgreSQL 16\n(AILog)" as DB #AED6F1
+
+note over CB: **TRẠNG THÁI 1: CLOSED (Bình thường)**\nNgưỡng lỗi: failure_threshold = 3\nTimeout: timeout = 2.0s
+
+Doc -> UI : 1. Gửi câu hỏi tra cứu phác đồ
+UI -> Backend : POST /api/v1/query
+Backend -> GW : InferenceRequest(prompt)
+GW -> CB : Execute(prompt)
+
+group Kịch bản GPU bị treo / quá tải liên tiếp 3 lần
+    CB -> GPU : Call Primary LLM Worker (Lần 1)
+    GPU --> CB : Timeout (sau 2.0s không phản hồi)
+    note over CB: Failure count = 1
+    
+    CB -> GPU : Call Primary LLM Worker (Lần 2)
+    GPU --> CB : Timeout / CUDA Out-of-Memory
+    note over CB: Failure count = 2
+    
+    CB -> GPU : Call Primary LLM Worker (Lần 3)
+    GPU --> CB : Timeout
+    note over CB #F5B7B1: **Failure count = 3 >= Threshold**\nKÍCH HOẠT CHUYỂN TRẠNG THÁI: **OPEN**\nKhởi động đồng hồ Cooldown Timer (30 giây)
+end
+
+note over CB #FADBD8: **TRẠNG THÁI 2: OPEN (Ngắt mạch GPU hoàn toàn)**\nMọi yêu cầu mới bị ngắt lập tức khỏi GPU, chuyển hướng sang CPU
+
+Doc -> UI : 2. Bác sĩ gửi câu hỏi tra cứu tiếp theo
+UI -> Backend : POST /api/v1/query
+Backend -> GW : InferenceRequest(prompt)
+GW -> CB : Execute(prompt)
+
+CB -> CB : Kiểm tra trạng thái: OPEN (Bỏ qua GPU)
+CB -> CPU : ForwardFallbackRequest(prompt)
+activate CPU
+CPU --> CB : GeneratedText (Qwen-1.5B, mô hình tóm tắt)
+deactivate CPU
+
+CB --> GW : ReturnResult(text, is_degraded=true)
+GW --> Backend : Response(text, is_degraded=true, latency=2.8s)
+
+Backend -> DB : INSERT INTO ai_audit_logs\n(is_fallback=true, degradation_reason="CIRCUIT_BREAKER_OPEN")
+Backend --> UI : HTTP 200 OK\n{"answer": text, "degraded": true,\n "warning": "Hệ thống đang chạy chế độ dự phòng CPU do GPU bảo trì"}\n(Thời gian chuyển đổi <= 3.0s - Thỏa mãn ASR-AVAIL-01)
+UI --> Doc : Hiển thị câu trả lời kèm dải băng cảnh báo màu vàng (Degraded Mode)
+
+...Sau khoảng thời gian Cooldown 30 giây trôi qua...
+
+note over CB #FCF3CF: **TRẠNG THÁI 3: HALF-OPEN (Thử nghiệm thăm dò)**\nCho phép 1 yêu cầu duy nhất (Canary Probe) gọi lại GPU
+
+Doc -> UI : 3. Bác sĩ gửi câu hỏi tiếp theo
+UI -> Backend : POST /api/v1/query
+Backend -> GW : InferenceRequest(prompt)
+GW -> CB : Execute(prompt)
+
+CB -> GPU : Canary Probe Request (Kiểm tra GPU đã phục hồi?)
+activate GPU
+
+alt Trường hợp Thăm dò Thành công (GPU đã giải phóng VRAM)
+    GPU --> CB : Stream Success (TTFT = 0.8s)
+    deactivate GPU
+    note over CB #D5F5E3: **Thử nghiệm thành công!**\nReset Failure count = 0\nCHUYỂN VỀ TRẠNG THÁI: **CLOSED**
+    CB --> GW : ReturnResult(text, is_degraded=false)
+    GW --> Backend : Response(text, is_degraded=false)
+    Backend --> UI : Stream chunks bình thường
+    UI --> Doc : Hiển thị câu trả lời tốc độ cao bình thường
+else Trường hợp Thăm dò Thất bại (GPU vẫn treo)
+    GPU --> CB : Timeout / Error
+    note over CB #F5B7B1: Tiếp tục duy trì trạng thái **OPEN**\nĐặt lại Cooldown Timer 30 giây
+    CB -> CPU : Fallback sang CPU Worker
+    CPU --> CB : GeneratedText (Qwen-1.5B)
+    CB --> GW : ReturnResult(text, is_degraded=true)
+    GW --> Backend : Response(text, is_degraded=true)
+    Backend --> UI : Response degraded
+    UI --> Doc : Trả kết quả degraded cho bác sĩ
+end
+
+@enduml

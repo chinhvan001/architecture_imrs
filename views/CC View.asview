@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="ASCII"?>
+<xmi:XMI xmi:version="2.0" xmlns:xmi="http://www.omg.org/XMI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:model="http://architecturestudio_project_model/1.0" xmlns:notation="http://www.eclipse.org/gmf/runtime/1.0.1/notation">
+  <model:View rationale="S&#x1a1; &#x111;&#x1ed3; C&#x1ea5;u ph&#x1ea7;n v&#xe0; &#x110;&#x1ea7;u n&#x1ed1;i (C&amp;C View) m&#xf4; t&#x1ea3; ki&#x1ebf;n tr&#xfa;c runtime x&#x1eed; l&#xfd; b&#x1ea5;t &#x111;&#x1ed3;ng b&#x1ed9; t&#x1ec7;p &#xe2;m thanh y t&#x1ebf; qua RabbitMQ Message Broker, tr&#xe1;nh kh&#xf3;a lu&#x1ed3;ng v&#xe0; b&#x1ea3;o v&#x1ec7; GPU VRAM tr&#xea;n 1x RTX 4090.">
+    <viewItems xsi:type="model:Element" name="WebClient" responsibilities="Tr&#xec;nh duy&#x1ec7;t b&#xe1;c s&#x129; ghi &#xe2;m, t&#x1ea3;i l&#xea;n audio v&#xe0; polling tr&#x1ea1;ng th&#xe1;i b&#x1ea5;t &#x111;&#x1ed3;ng b&#x1ed9;." sRelationships="/0/@viewItems.5">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="APIGateway" responsibilities="Reverse Proxy th&#x1ea9;m &#x111;&#x1ecb;nh, publish event v&#xe0;o RabbitMQ, tr&#x1ea3; 202 Accepted t&#x1ee9;c th&#xec; trong &lt; 120ms." sRelationships="/0/@viewItems.6 /0/@viewItems.9" tRelationships="/0/@viewItems.5">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.2"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="MessageQueue (RabbitMQ)" responsibilities="Broker h&#xe0;ng &#x111;&#x1ee3;i ph&#xe2;n t&#xe1;n, &#x111;&#x1ec7;m th&#xf4;ng &#x111;i&#x1ec7;p v&#xe0; ph&#xe2;n ph&#x1ed1;i theo Competing Consumers k&#xe8;m DLQ." sRelationships="/0/@viewItems.7" tRelationships="/0/@viewItems.6">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.4"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="TranscriptionWorker Pool" responsibilities="Nh&#xf3;m worker Python ch&#x1ea1;y ng&#x1ea7;m th&#x1ef1;c thi m&#xf4; h&#xec;nh Whisper STT tr&#xea;n GPU 4090, prefetch=1 ch&#x1ed1;ng tr&#xe0;n VRAM." sRelationships="/0/@viewItems.8" tRelationships="/0/@viewItems.7">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Element" name="Database (PostgreSQL 16)" responsibilities="H&#x1ec7; qu&#x1ea3;n tr&#x1ecb; c&#x1a1; s&#x1edf; d&#x1eef; li&#x1ec7;u l&#x1b0;u tr&#x1eef; h&#x1ed3; s&#x1a1; b&#x1ec7;nh &#xe1;n, tr&#x1ea1;ng th&#xe1;i v&#xe0; nh&#x1ead;t k&#xfd; ki&#x1ec3;m to&#xe1;n an ninh." tRelationships="/0/@viewItems.8 /0/@viewItems.9">
+      <elementType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@elementTypes.4"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: HTTPS / REST" responsibilities="Giao ti&#x1ebf;p &#x111;&#x1ed3;ng b&#x1ed9; Request-Response qua TLS 1.3 / TCP:443." source="/0/@viewItems.0" target="/0/@viewItems.1">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.1"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: AMQP 0-9-1" responsibilities="Giao ti&#x1ebf;p b&#x1ea5;t &#x111;&#x1ed3;ng b&#x1ed9; Publish qua TCP:5672 v&#x1edb;i delivery_mode=2." source="/0/@viewItems.1" target="/0/@viewItems.2">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.3"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Competing Consumers" responsibilities="Ph&#xe2;n ph&#x1ed1;i c&#xf4;ng vi&#x1ec7;c qua AMQP Push v&#x1edb;i QoS prefetch_count=1." source="/0/@viewItems.2" target="/0/@viewItems.3">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: SQL / TCP" responsibilities="L&#x1b0;u k&#x1ebf;t qu&#x1ea3; b&#xf3;c t&#xe1;ch v&#xe0; audit log qua TCP:5432." source="/0/@viewItems.3" target="/0/@viewItems.4">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewItems xsi:type="model:Relationship" name="Connector: Status Query" responsibilities="Truy v&#x1ea5;n tr&#x1ea1;ng th&#xe1;i b&#x1ea3;n ghi y t&#x1ebf; qua connection pool." source="/0/@viewItems.1" target="/0/@viewItems.4">
+      <relationshipType href="bundleentry://6/resources/defaultShapes.xml#//@typeCategories.1/@relationshipTypes.0"/>
+    </viewItems>
+    <viewInfo href="../LAB.asproj#/0/@folderContainer/@folders.1/@viewInfos.0"/>
+  </model:View>
+  <notation:Diagram type="ArchitectureStudio" element="/0" name="C&amp;C View" measurementUnit="Pixel">
+    <children type="2001" element="/0/@viewItems.0">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="162" y="180" width="180" height="85"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.1">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="612" y="198" width="200" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.2">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="612" y="702" width="220" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.3">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="1332" y="702" width="240" height="90"/>
+    </children>
+    <children type="2001" element="/0/@viewItems.4">
+      <children type="5001"/>
+      <styles xsi:type="notation:ShapeStyle" fontName="Segoe UI"/>
+      <layoutConstraint xsi:type="notation:Bounds" x="1368" y="180" width="220" height="90"/>
+    </children>
+    <styles xsi:type="notation:DiagramStyle"/>
+    <edges type="4001" element="/0/@viewItems.5" source="/1/@children.0" target="/1/@children.1">
+      <children type="6001">
+        <layoutConstraint xsi:type="notation:Location" y="40"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle"/>
+      <styles xsi:type="notation:FontStyle" fontName="Segoe UI"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" points="[0, 0, 0, 0]$[0, 0, 0, 0]"/>
+    </edges>
+    <edges type="4001" element="/0/@viewItems.6" source="/1/@children.1" target="/1/@children.2">
+      <children type="6001">
+        <layoutConstraint xsi:type="notation:Location" x="-1" y="116"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle"/>
+      <styles xsi:type="notation:FontStyle" fontName="Segoe UI"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" points="[0, 0, 0, 0]$[0, 0, 0, 0]"/>
+    </edges>
+    <edges type="4001" element="/0/@viewItems.7" source="/1/@children.2" target="/1/@children.3">
+      <children type="6001">
+        <layoutConstraint xsi:type="notation:Location" x="9" y="-15"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle"/>
+      <styles xsi:type="notation:FontStyle" fontName="Segoe UI"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" points="[0, 0, 0, 0]$[0, 0, 0, 0]"/>
+    </edges>
+    <edges type="4001" element="/0/@viewItems.8" source="/1/@children.3" target="/1/@children.4">
+      <children type="6001">
+        <layoutConstraint xsi:type="notation:Location" x="114" y="182"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle"/>
+      <styles xsi:type="notation:FontStyle" fontName="Segoe UI"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" points="[0, 0, 0, 0]$[0, 0, 0, 0]"/>
+    </edges>
+    <edges type="4001" element="/0/@viewItems.9" source="/1/@children.1" target="/1/@children.4">
+      <children type="6001">
+        <layoutConstraint xsi:type="notation:Location" y="40"/>
+      </children>
+      <styles xsi:type="notation:ConnectorStyle"/>
+      <styles xsi:type="notation:FontStyle" fontName="Segoe UI"/>
+      <bendpoints xsi:type="notation:RelativeBendpoints" points="[0, 0, 0, 0]$[0, 0, 0, 0]"/>
+    </edges>
+  </notation:Diagram>
+</xmi:XMI>

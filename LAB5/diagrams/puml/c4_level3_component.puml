@@ -1,0 +1,42 @@
+@startuml
+!include <C4/C4_Component>
+
+title LLM Serving Gateway - Sơ đồ Cấu phần C4 Level 3
+
+Container(backend, "IMRS Backend", "Python / FastAPI", "Điều phối nghiệp vụ bệnh án và truy vấn RAG lâm sàng")
+
+Container_Boundary(gw, "LLM Serving Gateway (Tầng Trung gian Phục vụ Suy luận)") {
+  Component(router, "RequestRouter", "Python Async Dispatcher", "Tiếp nhận yêu cầu suy luận, phân loại tác vụ (RAG, Chat, Summary) và điều hướng luồng.")
+  Component(limiter, "RateLimiter", "Token Bucket Algorithm", "Giới hạn tần suất truy vấn theo bác sĩ/khoa phòng, chống tràn ngập yêu cầu.")
+  Component(cache, "ResponseCache", "Redis 7 In-Memory LRU", "Lưu bộ đệm câu trả lời cho các câu hỏi lâm sàng trùng lặp (TTL = 3600s).")
+  Component(batcher, "BatchScheduler", "asyncio Queue & Timer", "Gom lô động theo MAX_BATCH_SIZE=4 hoặc MAX_WAIT_TIME=50ms để tối ưu hóa thông lượng GPU.")
+  Component(breaker, "CircuitBreaker", "Python State Machine", "Giám sát lỗi và độ trễ GPU; chuyển sang trạng thái Open để fallback sang CPU khi GPU crash hoặc timeout.")
+  Component(metrics, "MetricsExporter", "Prometheus Client", "Thu thập độ trễ TTFT, kích thước lô, tỷ lệ sử dụng GPU và số lần ngắt mạch.")
+}
+
+Container(primary, "Primary LLM Worker", "vLLM / GPU RTX 4090 (24GB VRAM)", "Mô hình ngôn ngữ chính Llama-3-8B-Instruct (4-bit AWQ) phục vụ suy luận hiệu năng cao.")
+Container(fallback, "Fallback LLM Worker", "ONNX Runtime / CPU (x86 Host)", "Mô hình dự phòng dung lượng nhỏ Qwen-1.5B chạy trên CPU khi GPU gặp sự cố hoặc quá tải.")
+System_Ext(prom, "Prometheus Monitoring Server", "Hệ thống thu thập số liệu vận hành và cảnh báo.")
+
+Rel(backend, router, "Gửi yêu cầu suy luận prompt RAG", "HTTP/REST, Streaming SSE")
+Rel(router, limiter, "Kiểm tra hạn ngạch người dùng", "In-process Call")
+Rel(limiter, cache, "Tra cứu bộ đệm câu trả lời trùng", "TCP 6379")
+Rel(cache, router, "Trả về kết quả nếu Cache Hit", "In-memory Data")
+
+Rel(cache, batcher, "Đẩy yêu cầu vào hàng đợi gom lô (Cache Miss)", "asyncio.Queue.put()")
+Rel(batcher, breaker, "Xả lô yêu cầu qua chốt kiểm soát lỗi", "BatchPayload [1..4 reqs]")
+
+Rel(breaker, primary, "Chuyển tiếp lô suy luận đến GPU (Trạng thái Closed / Half-Open)", "HTTP/REST (vLLM Engine Port 8000)")
+Rel(breaker, fallback, "Chuyển hướng sang CPU Worker (Trạng thái Open)", "gRPC / IPC C++ Runtime")
+
+Rel(primary, breaker, "Trả về kết quả stream token từ GPU", "HTTP Streaming")
+Rel(fallback, breaker, "Trả về kết quả dự phòng kèm cờ degraded=true", "Stream IPC")
+
+Rel(breaker, router, "Trả kết quả tổng hợp về Router", "Async Generator")
+Rel(router, backend, "Stream SSE token chunks về Backend", "HTTP 200 Chunked")
+
+Rel(gw, metrics, "Ghi nhận chỉ số đo lường", "Internal Counter/Histogram")
+Rel(metrics, prom, "Cung cấp metrics định kỳ", "HTTP GET /metrics (Port 9090)")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,169 @@
+specification {
+  element person {
+    style {
+      shape person
+    }
+  }
+  element system
+  element externalSystem {
+    style {
+      color muted
+    }
+  }
+  element container
+  element queue {
+    style {
+      shape queue
+    }
+  }
+  element database {
+    style {
+      shape storage
+    }
+  }
+  tag internal
+  tag external
+}
+
+model {
+  doctor = person 'Bác sĩ / Nhân viên y tế' {
+    description 'Người dùng lâm sàng thực hiện tra cứu phác đồ điều trị, đọc gợi ý AI và tải lên hồ sơ bệnh án'
+  }
+
+  admin = person 'Quản trị viên an ninh' {
+    description 'Giám sát an ninh, nhật ký kiểm toán dữ liệu PII và phân quyền truy cập'
+  }
+
+  hospital = system 'Bệnh viện Đa khoa' {
+    imrs = system 'Intelligent Medical Record System (IMRS)' {
+      #internal
+      description 'Hệ thống quản lý và tra cứu hồ sơ bệnh án thông minh, ứng dụng RAG cục bộ và OCR/NER'
+
+      webApp = container 'Web Client' {
+        description 'Giao diện web React tải lên audio lời dặn và tra cứu phác đồ'
+        technology 'React / TypeScript / Web Browser'
+      }
+
+      gateway = container 'API Gateway' {
+        description 'Reverse Proxy tiếp nhận, thẩm định token, định tuyến và trả mã 202 Accepted tức thì'
+        technology 'FastAPI / Python'
+      }
+
+      mq = queue 'RabbitMQ Message Broker' {
+        description 'Hàng đợi AMQP đệm và điều phối tác vụ audio bất đồng bộ, hỗ trợ Retry và Dead-Letter Queue'
+        technology 'RabbitMQ 3.13 / AMQP 0-9-1'
+      }
+
+      worker = container 'Transcription Worker Pool' {
+        description 'Các worker tiến trình Python chạy ngầm thực thi mô hình Whisper STT trên GPU RTX 4090'
+        technology 'Python / Whisper / PyTorch'
+      }
+
+      db = database 'PostgreSQL Database' {
+        description 'Lưu trữ hồ sơ bệnh án, trạng thái xử lý và nhật ký kiểm toán AI an ninh'
+        technology 'PostgreSQL 16'
+      }
+
+      vectorDb = database 'Qdrant Vector Store' {
+        description 'Lưu trữ chỉ mục vector 768d và payload metadata phục vụ tìm kiếm tương đồng Cosine'
+        technology 'Qdrant 1.9 / gRPC'
+      }
+
+      backend = container 'IMRS Backend' {
+        description 'Điều phối nghiệp vụ RAG, trích xuất NER, khử PII và kiểm soát quyền hạn'
+        technology 'Python / FastAPI'
+      }
+
+      llmGw = container 'LLM Serving Gateway' {
+        description 'Quản lý Dynamic Batching (batch=4, wait=50ms), Circuit Breaker và điều phối suy luận AI'
+        technology 'Python / asyncio / vLLM'
+      }
+
+      webApp -> gateway 'POST /audio/upload, POST /rag/query, GET /status' {
+        technology 'HTTPS / REST'
+      }
+
+      gateway -> mq 'Publish audio_uploaded event' {
+        technology 'AMQP 0-9-1'
+      }
+
+      gateway -> backend 'Chuyển tiếp API requests hợp lệ' {
+        technology 'HTTP / REST'
+      }
+
+      backend -> vectorDb 'Tìm kiếm Cosine top-5 có pre-filter quyền' {
+        technology 'gRPC Port 6334'
+      }
+
+      backend -> llmGw 'Gửi prompt suy luận RAG (SSE streaming)' {
+        technology 'HTTP / REST'
+      }
+
+      backend -> db 'Đọc ghi dữ liệu bệnh án và AILog' {
+        technology 'SQL / TCP'
+      }
+
+      mq -> worker 'Push task tới worker rảnh rỗi (prefetch=1)' {
+        technology 'AMQP Competing Consumers'
+      }
+
+      worker -> db 'Lưu kết quả transcription và audit log' {
+        technology 'SQL / TCP'
+      }
+
+      gateway -> db 'Khởi tạo task PENDING & polling trạng thái' {
+        technology 'SQL / TCP'
+      }
+    }
+
+    his = externalSystem 'Hệ thống HIS / EHR Bệnh viện' {
+      #external
+      description 'Hệ thống thông tin bệnh viện trung tâm, lưu trữ bệnh án điện tử gốc'
+    }
+
+    clinical_kb = externalSystem 'Clinical Knowledge Base' {
+      #external
+      description 'Kho phác đồ điều trị và hướng dẫn lâm sàng chuẩn của bệnh viện'
+    }
+  }
+
+  doctor -> imrs 'Tra cứu phác đồ và tải hồ sơ bệnh án' {
+    technology 'HTTPS / Web GUI'
+  }
+
+  doctor -> webApp 'Thao tác giao diện và ghi âm lời dặn' {
+    technology 'HTTPS / Browser'
+  }
+
+  admin -> imrs 'Giám sát audit log và cấu hình quyền hạn' {
+    technology 'HTTPS / Admin Console'
+  }
+
+  imrs -> his 'Đồng bộ và đối soát bệnh án bệnh nhân' {
+    technology 'HL7 / FHIR API / HTTPS'
+  }
+
+  imrs -> clinical_kb 'Cập nhật và lập chỉ mục phác đồ điều trị' {
+    technology 'REST API / HTTPS'
+  }
+}
+
+views {
+  view system_context of imrs {
+    title 'System Context Diagram - IMRS (Static Context View - C4 Level 1)'
+    include *
+    autolayout tb
+  }
+
+  view container_imrs of imrs {
+    title 'Container Diagram - IMRS (Runtime & Async Audio Processing - C4 Level 2)'
+    include *
+    autolayout tb
+  }
+
+  view rag_serving of imrs {
+    title 'RAG Ingestion & LLM Serving Container View (C4 Level 2)'
+    include webApp, gateway, backend, vectorDb, llmGw, db
+    autolayout tb
+  }
+}

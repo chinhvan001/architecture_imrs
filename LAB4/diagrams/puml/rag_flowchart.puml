@@ -1,0 +1,73 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam roundCorner 8
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+title Sơ đồ Kiến trúc Phân hệ RAG (Ingestion & Query Pipeline) - Lab 4 IMRS
+
+package "Luồng nạp tri thức lâm sàng (Knowledge Ingestion Pipeline)" as Ingestion #EBF5FB {
+  [5.000 Tài liệu PDF Phác đồ\n& Hướng dẫn Điều trị] as PDF
+  [DocumentParser\n(PyPDF / OCR Tesseract)] as DocParser
+  [Chunker\n(Recursive 512 tokens, 64 overlap)] as Chunker
+  [EmbeddingService\n(Multilingual BGE-M3 On-Premise)] as EmbedIngest
+  database "Qdrant 1.9 Vector Store\n(HNSW Index + Payload Metadata)" as QdrantIngest #D5F5E3
+  
+  PDF -right-> DocParser : "[1] Tải tệp PDF nội bộ\n(Local Disk I/O)"
+  DocParser -right-> Chunker : "[2] Trích xuất text thô\n(In-memory String)"
+  Chunker -right-> EmbedIngest : "[3] Chia đoạn văn bản\n(JSON Chunks)"
+  EmbedIngest -right-> QdrantIngest : "[4] Lưu Vector 768d + Payload\nallowed_role, department_id\n(gRPC Port 6334)"
+}
+
+package "Luồng truy vấn lâm sàng thời gian thực (Real-time Clinical Query Pipeline)" as Query #FEF9E7 {
+  actor "Bác sĩ lâm sàng\n[Doctor]" as Doctor #E8F8F5
+  [WebClient / React UI] as WebClient #E8F8F5
+  [APIGateway\n(Reverse Proxy / Nginx)] as Gateway #FCF3CF
+  [AccessPolicy\n(JWT Validator & RBAC Engine)] as AccessPolicy #FADBD8
+  [ResponseCache\n(Redis 7 LRU Cache)] as Cache #FCF3CF
+  [QueryOrchestrator\n(FastAPI / LangChain Core)] as Orchestrator #EDBB99
+  [EmbeddingService\n(Query Vectorizer)] as EmbedQuery
+  [VectorDBConnector\n(Metadata Pre-Filter & gRPC Client)] as VectorConn #D5F5E3
+  database "Qdrant 1.9 Vector Store\n(Payload Filtered HNSW)" as QdrantQuery #D5F5E3
+  [PIIRedactor\n(Bảo vệ PII trước LLM)] as PIIRedactor #F5B7B1
+  [PromptBuilder\n(Context + Safety Instructions)] as PromptBuilder
+  [Local LLM Serving\n(vLLM / RTX 4090 24GB VRAM)] as LLM #D2B4DE
+  database "PostgreSQL 16\n(AuditLog & Feedback)" as DB #AED6F1
+  
+  Doctor -down-> WebClient : "Nhập câu hỏi lâm sàng"
+  WebClient -down-> Gateway : "[1] HTTPS / REST (TLS 1.3)\nKèm Bearer JWT Token"
+  Gateway -right-> AccessPolicy : "[2] Xác thực JWT Claims\n(role, department_id)"
+  AccessPolicy -down-> Orchestrator : "[3] Chuyển tiếp truy vấn hợp lệ\n(In-process IPC)"
+  
+  Orchestrator -down-> Cache : "[4] Kiểm tra câu hỏi trùng\n(TCP 6379, TTL 1h)"
+  Cache ..> Orchestrator : "Trả về kết quả nếu Cache Hit"
+  
+  Orchestrator -right-> EmbedQuery : "[5] Sinh vector câu hỏi 768d\n(Local PyTorch C++ API)"
+  EmbedQuery -left-> Orchestrator : "Vector câu hỏi chuẩn hóa L2"
+  
+  Orchestrator -down-> VectorConn : "[6a] Truyền Vector 768d + Filter\n(allowed_role IN role)"
+  VectorConn -down-> QdrantQuery : "[6b] Tìm kiếm Cosine Top-k=5\nPre-filter Payload HNSW (gRPC 6334)"
+  QdrantQuery -up-> VectorConn : "Top-5 Chunks được cấp phép\n+ Metadata số tài liệu"
+  VectorConn -up-> Orchestrator : "Trả về ngữ cảnh đã kiểm duyệt RBAC"
+  
+  Orchestrator -right-> PIIRedactor : "[7] Lọc và che giấu PII trong ngữ cảnh\n(Regex + BioBERT Presidio)"
+  PIIRedactor -right-> PromptBuilder : "[8] Ghép Context sạch + System Prompt"
+  PromptBuilder -down-> LLM : "[9] Streaming Inference Prompt\n(HTTP/REST vLLM OpenAI-compat)"
+  LLM -up-> Orchestrator : "[10] Trả về câu trả lời có trích dẫn\n[DOC-xxx Trang yy]"
+  
+  Orchestrator -down-> DB : "[11] Ghi vết AILog (ttft_ms, tokens, query)\n(SQL TCP Port 5432)"
+  Orchestrator -up-> Gateway : "[12] Stream SSE chunks về UI"
+  Gateway -up-> WebClient : "Hiển thị câu trả lời và nguồn trích dẫn"
+}
+
+legend right
+  |= Loại phần tử |= Ý nghĩa kiến trúc |= Giao thức chuẩn |
+  |<#EBF5FB> Luồng Ingestion | Nạp và xử lý trước tri thức | Local I/O, gRPC |
+  |<#FEF9E7> Luồng Query | Xử lý truy vấn bác sĩ thời gian thực | HTTPS TLS 1.3, gRPC |
+  |<#D5F5E3> Qdrant Vector DB | Lưu trữ vector & Payload Metadata | gRPC Port 6334 |
+  |<#D2B4DE> LLM Serving | Mô hình ngôn ngữ chạy On-premise | HTTP/REST (vLLM) |
+  |<#AED6F1> PostgreSQL | Cơ sở dữ liệu quan hệ & Audit Logs | SQL TCP 5432 |
+endlegend
+@enduml

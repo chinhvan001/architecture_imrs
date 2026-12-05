@@ -1,0 +1,81 @@
+@startuml
+!theme plain
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam sequenceMessageAlign center
+skinparam roundCorner 6
+skinparam shadowing false
+autonumber "<b>[00]</b>"
+
+title Kiến trúc Cải tiến của Hệ Đa Tác nhân CAAN với Hạ tầng Guardrails - Lab 6
+
+actor "Bác sĩ lâm sàng" as Doc #E8F8F5
+participant "WebClient (React UI)\n[Cổng Phê duyệt HITL]" as UI #E8F8F5
+box "Hạ tầng Điều phối & Guardrails" #F2F4F4
+  participant "Execution Governor\n(Chốt chặn vòng lặp & Token)" as Gov #D5F5E3
+  participant "OrchestratorAgent\n(Điều phối An toàn)" as O #FCF3CF
+end box
+
+participant "SummaryAgent\n(Bọc Untrusted Data)" as S #FCF3CF
+participant "DrugInteractionAgent\n(Least Privilege API)" as D #FCF3CF
+
+box "Hộp Cát Cách Ly Thực Thi Mã" #EBF5FB
+  participant "DataAnalysisAgent" as DA #FCF3CF
+  participant "Docker Sandbox Container\n(--net=none, --read-only, nobody)" as Sandbox #D5F5E3
+end box
+
+participant "SchedulingAgent\n(Chế độ Tạo Bản nháp)" as K #FCF3CF
+database "Redis Cô lập Phiên\n(task:pid:sid:tid)" as R #AED6F1
+database "Hệ thống Lịch khám Bệnh viện" as DB #EDBB99
+database "PostgreSQL 16 (AILog)" as AuditDB #AED6F1
+
+Doc -> UI : 1. Gửi yêu cầu tổng hợp lâm sàng
+UI -> Gov : 2. Khởi tạo phiên điều phối (Token Budget: 8.000, Timeout: 30s)
+activate Gov
+
+Gov -> O : 3. Cho phép thực thi bước lặp (Loop 1 / MAX 5)
+activate O
+
+O -> S : 4. Yêu cầu tóm tắt bệnh án qua RAG
+activate S
+S --> O : 5. Trả về văn bản đã khử PII và bọc trong thẻ <untrusted_context>
+deactivate S
+
+Gov -> Gov : 6. Kiểm tra chốt chặn (Loop 2 / MAX 5)
+O -> D : 7. Kiểm tra tương tác thuốc (Quyền Read-only)
+activate D
+D --> O : 8. Kết quả tra cứu tương tác thuốc
+deactivate D
+
+Gov -> Gov : 9. Kiểm tra chốt chặn (Loop 3 / MAX 5)
+O -> DA : 10. Phân tích chỉ số xét nghiệm phức tạp
+activate DA
+DA -> Sandbox : 11. Chạy mã Python trong Hộp cát cô lập cực đoan\n(--net=none, --read-only, nobody, tmpfs noexec)
+activate Sandbox
+Sandbox --> DA : 12. Trả về kết quả tính toán số học an toàn (0.0% rò rỉ máy chủ)
+deactivate Sandbox
+DA --> O : 13. Báo cáo phân tích xét nghiệm
+deactivate DA
+
+Gov -> Gov : 14. Kiểm tra chốt chặn (Loop 4 / MAX 5)
+O -> K : 15. Yêu cầu xếp lịch tái khám
+activate K
+note over K #D5F5E3: **GUARDRAIL HITL (Pha 1):** Agent CHỈ TẠO BẢN NHÁP,\nkhông tự ý ghi CSDL!
+K --> O : 16. Bản nháp lịch khám: [28/11/2026, Khoa Tim mạch]
+deactivate K
+
+O -> R : 17. Lưu trạng thái cô lập theo phiên (task:p104:s99:t1)
+O --> Gov : 18. Báo cáo hoàn thành các tác vụ điều phối
+deactivate O
+
+Gov --> UI : 19. Trả kết quả tổng hợp + Yêu cầu phê duyệt lịch khám
+deactivate Gov
+
+note over UI #FADBD8: **GUARDRAIL HITL (Pha 2): Bác sĩ kiểm tra và bấm nút**
+Doc -> UI : 20. Bác sĩ kiểm tra bản nháp và bấm: **[XÁC NHẬN ĐẶT LỊCH]**
+UI -> DB : 21. POST /appointments có chữ ký số bác sĩ (Ghi chính thức)
+DB --> UI : 22. Đã lưu lịch khám an toàn
+
+UI -> AuditDB : 23. Ghi vết toàn diện AILog (Tokens, Loops, Tool calls, Human approval)
+
+@enduml
