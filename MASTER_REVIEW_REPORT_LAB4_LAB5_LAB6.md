@@ -6,7 +6,7 @@
 
 **Môn học:** CMU-SE 403 — Kiến trúc và Thiết kế Phần mềm (Tích hợp AI/ML)  
 **Đơn vị đào tạo:** Viện Đào tạo Quốc tế (OIE) — Đại học Duy Tân (Chương trình tiên tiến CMU)  
-**Sinh viên thực hiện:** Nguyễn Tấn Đức (MSSV: ...6669)  
+**Sinh viên thực hiện:** Nguyễn Văn Chinh (MSSV: 29211165254)  
 **Người kiểm tra (Swarm Agent):** checker-labs456  
 **Thời điểm nghiệm thu:** Tháng 11/2026  
 **Trạng thái nghiệm thu:** **100% ĐẠT XUẤT SẮC (LAB 4: 105/100, LAB 5: 100/100, LAB 6: 100/100)**  

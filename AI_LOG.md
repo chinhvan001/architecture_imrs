@@ -2,7 +2,7 @@
 
 **Môn học:** CMU-SE 403 - Kiến trúc và Thiết kế phần mềm (Tích hợp AI/ML)  
 **Hệ thống:** Intelligent Medical Record System (IMRS)  
-**Sinh viên thực hiện:** Nguyễn Tấn Đức (MSSV: ...6669)  
+**Sinh viên thực hiện:** Nguyễn Văn Chinh (MSSV: 29211165254)  
 **Đơn vị:** Viện Đào tạo Quốc tế (OIE) - Đại học Duy Tân  
 
 ---

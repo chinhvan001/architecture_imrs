@@ -6,7 +6,7 @@ Mô phỏng kiểm định Kolmogorov-Smirnov (K-S) hai mẫu để phát hiện
 trên luồng truy vấn lâm sàng (Clinical Queries) của hệ thống IMRS.
 Chỉ sử dụng thư viện chuẩn của Python (Standard Library only: math, random, typing).
 Môn học: CMU-SE 403 - Lab 7 (IMRS LLMOps)
-Tác giả: Nguyễn Tấn Đức (MSSV: ...6669)
+Tác giả: Nguyễn Văn Chinh (MSSV: 29211165254)
 """
 
 import math

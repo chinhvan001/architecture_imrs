@@ -2,7 +2,7 @@
 
 **Hệ thống:** Intelligent Medical Record System (IMRS)  
 **Môn học:** CMU-SE 403 — Kiến trúc và Thiết kế Phần mềm (Tích hợp AI/ML)  
-**Sinh viên thực hiện:** Nguyễn Tấn Đức (MSSV: ...6669)  
+**Sinh viên thực hiện:** Nguyễn Văn Chinh (MSSV: 29211165254)  
 **Thời điểm tự chấm:** Tháng 11/2026  
 
 ---

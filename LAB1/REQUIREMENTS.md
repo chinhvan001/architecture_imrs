@@ -37,7 +37,7 @@
 1. [`LAB1_REPORT.md`](LAB1_REPORT.md): Báo cáo Markdown chính thức chứa bảng phân tích ràng buộc, bảng đặc tả 3 kịch bản ASR, và sơ đồ ngữ cảnh C4 Level 1.
 2. [`diagrams/puml/system_context.puml`](diagrams/puml/system_context.puml): Mã nguồn C4-PlantUML của System Context.
 3. [`diagrams/png/System_Context_C4_Official.png`](diagrams/png/System_Context_C4_Official.png): Ảnh render độ phân giải cao của System Context.
-4. [`assets/L1_NGUYENTANDUC_6669.pdf`](assets/L1_NGUYENTANDUC_6669.pdf) & [`assets/L1_NGUYENTANDUC_6669.docx`](assets/L1_NGUYENTANDUC_6669.docx): Bản xuất bản nộp bài chính thức của sinh viên.
+4. [`assets/L1_NGUYENVANCHINH_29211165254.pdf`](assets/L1_NGUYENVANCHINH_29211165254.pdf) & [`assets/L1_NGUYENVANCHINH_29211165254.docx`](assets/L1_NGUYENVANCHINH_29211165254.docx): Bản xuất bản nộp bài chính thức của sinh viên.
 
 ---
 

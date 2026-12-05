@@ -4,7 +4,7 @@
 
 - **Môn học:** CMU-SE 403 - Kiến trúc và Thiết kế Phần mềm (Tích hợp AI/ML)
 - **Hệ thống mục tiêu:** Intelligent Medical Record System (IMRS) - Hệ thống Bệnh án Thông minh
-- **Sinh viên thực hiện:** Nguyễn Tấn Đức (Mã số: 6669)
+- **Sinh viên thực hiện:** Nguyễn Văn Chinh (Mã số: 29211165254)
 - **Tập tin báo cáo chính:** `LAB2/LAB2_DIAGRAMS.md`
 - **Tệp dự án ArchitectureStudio dùng chung:** [`../LAB.asproj`](../LAB.asproj) (Bản sao: [`../LAB.asproject`](../LAB.asproject))
 - **Mục tiêu học tập (CLO Mapped):** CLO.3 — Sinh viên làm quen và làm chủ công cụ viết biểu đồ bằng mã nguồn (PlantUML); thiết kế cấu trúc phân rã module tĩnh (Decomposition View) và phân lớp (Layered View); thiết kế kiến trúc dữ liệu tĩnh (Data Model / ERD).

@@ -3,7 +3,7 @@
 **Môn học:** CMU-SE 403 - Kiến trúc và Thiết kế phần mềm (Tích hợp AI/ML)  
 **Học phần:** Lab 6: AI-Assisted Architecture Evaluation — Đánh giá Kiến trúc Hệ Đa tác nhân (Multi-Agent) theo Phương pháp ATAM Rút Gọn  
 **Hệ thống mục tiêu:** Intelligent Medical Record System (IMRS) — Phân hệ CAAN  
-**Sinh viên thực hiện:** Nguyễn Tấn Đức (MSSV: ...6669)  
+**Sinh viên thực hiện:** Nguyễn Văn Chinh (MSSV: 29211165254)  
 
 ---
 

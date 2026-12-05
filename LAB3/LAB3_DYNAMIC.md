@@ -3,7 +3,7 @@
 - **Môn học:** CMU-SE 403 - Kiến trúc và Thiết kế Phần mềm (Tích hợp AI/ML)
 - **Học phần:** Lab 3: Runtime and Dynamic Behavior Modeling — Component & Connector (C&C) Views
 - **Hệ thống mục tiêu:** Intelligent Medical Record System (IMRS) - Hệ thống Bệnh án Thông minh
-- **Sinh viên thực hiện:** Nguyễn Tấn Đức (MSSV: ...6669)
+- **Sinh viên thực hiện:** Nguyễn Văn Chinh (MSSV: 29211165254)
 - **Tập tin báo cáo:** `LAB3_DYNAMIC.md`
 - **Tệp dự án ArchitectureStudio dùng chung:** [`../LAB.asproj`](../LAB.asproj) (Bản sao: [`../LAB.asproject`](../LAB.asproject))
 - **Mã nguồn sơ đồ:** [`diagrams/puml/cc_view.puml`](./diagrams/puml/cc_view.puml), [`diagrams/puml/sequence_async.puml`](./diagrams/puml/sequence_async.puml)

@@ -4,7 +4,7 @@
 
 **Hệ thống:** Intelligent Medical Record System (IMRS) — Hệ thống Bệnh án Thông minh  
 **Môn học:** CMU-SE 403 — Kiến trúc và Thiết kế Phần mềm (Tích hợp AI/ML)  
-**Sinh viên thực hiện:** Nguyễn Tấn Đức (MSSV: ...6669)  
+**Sinh viên thực hiện:** Nguyễn Văn Chinh (MSSV: 29211165254)  
 **Kiến trúc sư phần mềm AI:** Antigravity  
 **Tập tin nộp bài chính thức:** [`LAB4_RAG_DESIGN.md`](LAB4_RAG_DESIGN.md)  
 **Liên kết ADR:** [`adr/0001-chon-vector-store.md`](../adr/0001-chon-vector-store.md) | [`adr/0002-co-che-phan-quyen-truy-xuat.md`](../adr/0002-co-che-phan-quyen-truy-xuat.md)  

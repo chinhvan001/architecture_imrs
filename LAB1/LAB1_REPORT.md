@@ -3,7 +3,7 @@
 - **Môn học:** CMU-SE 403 - Kiến trúc và Thiết kế Phần mềm (Tích hợp AI/ML)
 - **Hệ thống:** Intelligent Medical Record System (IMRS) - Hệ thống Bệnh án Thông minh
 - **Tập tin báo cáo:** LAB1_REPORT.md
-- **Tập tin xuất bản:** L1_NGUYENTANDUC_6669.pdf
+- **Tập tin xuất bản:** L1_NGUYENVANCHINH_29211165254.pdf
 
 ---
 
@@ -259,6 +259,6 @@ views {
 ![System Context Diagram for IMRS](./diagrams/png/System_Context_C4_Official.png)
 
 - **Ảnh độ phân giải cao PNG:** [`System_Context_C4_Official.png`](./diagrams/png/System_Context_C4_Official.png)
-- **Tài liệu nộp chính thức (Lưu trữ):** [L1_NGUYENTANDUC_6669.pdf](./assets/L1_NGUYENTANDUC_6669.pdf) | [L1_NGUYENTANDUC_6669.docx](./assets/L1_NGUYENTANDUC_6669.docx)
+- **Tài liệu nộp chính thức (Lưu trữ):** [L1_NGUYENVANCHINH_29211165254.pdf](./assets/L1_NGUYENVANCHINH_29211165254.pdf) | [L1_NGUYENVANCHINH_29211165254.docx](./assets/L1_NGUYENVANCHINH_29211165254.docx)
 
 ---

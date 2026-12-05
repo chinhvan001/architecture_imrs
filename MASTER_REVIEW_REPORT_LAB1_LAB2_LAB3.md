@@ -6,7 +6,7 @@
 
 **Môn học:** CMU-SE 403 — Kiến trúc và Thiết kế Phần mềm (Tích hợp AI/ML)  
 **Đơn vị đào tạo:** Viện Đào tạo Quốc tế (OIE) — Đại học Duy Tân (Chương trình tiên tiến CMU)  
-**Sinh viên thực hiện:** Nguyễn Tấn Đức (MSSV: ...6669)  
+**Sinh viên thực hiện:** Nguyễn Văn Chinh (MSSV: 29211165254)  
 **Kiến trúc sư phần mềm AI:** Antigravity  
 **Tập tin dự án ArchitectureStudio dùng chung:** [`LAB.asproj`](LAB.asproj) (Bản sao: [`LAB.asproject`](LAB.asproject))  
 **Thời điểm đồng bộ:** Tháng 10/2026 (Hoàn tất toàn diện 100% Lab 1, Lab 2, Lab 3)  

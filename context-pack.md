@@ -2,7 +2,7 @@
 
 **Tài liệu gói ngữ cảnh chuẩn dùng cho prompt kiến trúc (CMU-SE 403: Lab 4 – Lab 7)**  
 **Dự án:** Intelligent Medical Record System (IMRS) — Hệ thống Bệnh án Thông minh  
-**Đơn vị:** Viện Đào tạo Quốc tế (OIE) — Đại học Duy Tân | **Tác giả:** Nguyễn Tấn Đức  
+**Đơn vị:** Viện Đào tạo Quốc tế (OIE) — Đại học Duy Tân | **Tác giả:** Nguyễn Văn Chinh  
 
 ---
 

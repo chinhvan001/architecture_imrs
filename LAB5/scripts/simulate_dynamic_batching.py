@@ -5,7 +5,7 @@ simulate_dynamic_batching.py
 Mô phỏng bất đồng bộ (asyncio) cơ chế Dynamic Batching cho LLM Serving Gateway.
 Chỉ sử dụng thư viện chuẩn của Python (Standard Library: asyncio, time, random, statistics).
 Môn học: CMU-SE 403 - Lab 5 (IMRS System)
-Tác giả: Nguyễn Tấn Đức (MSSV: ...6669)
+Tác giả: Nguyễn Văn Chinh (MSSV: 29211165254)
 """
 
 import argparse

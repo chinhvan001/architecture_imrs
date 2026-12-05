@@ -4,7 +4,7 @@
 
 **Môn học:** CMU-SE 403 — Kiến trúc và Thiết kế Phần mềm (Tích hợp AI/ML)  
 **Đơn vị đào tạo:** Viện Đào tạo Quốc tế (OIE) — Đại học Duy Tân  
-**Sinh viên thực hiện:** Nguyễn Tấn Đức (MSSV: ...6669)  
+**Sinh viên thực hiện:** Nguyễn Văn Chinh (MSSV: 29211165254)  
 **Kiến trúc sư phần mềm AI:** Antigravity  
 **Tập tin tài liệu trung tâm:** [`README.md`](README.md)  
 **Nhật ký Sử dụng Trợ lý AI (Lab 4-7):** [`AI_LOG.md`](AI_LOG.md) | **Gói ngữ cảnh:** [`context-pack.md`](context-pack.md)  

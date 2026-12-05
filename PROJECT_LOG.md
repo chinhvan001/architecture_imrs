@@ -2,7 +2,7 @@
 
 **Hệ thống:** Intelligent Medical Record System (IMRS)  
 **Môn học:** CMU-SE 403 - Kiến trúc và Thiết kế phần mềm (ĐH Duy Tân)  
-**Tác giả:** Nguyễn Tấn Đức (MSSV: ...6669)  
+**Tác giả:** Nguyễn Văn Chinh (MSSV: 29211165254)  
 **Trợ lý kỹ thuật & Kiến trúc sư phần mềm AI:** Antigravity  
 
 ---

@@ -5,7 +5,7 @@ simulate_rag_verifier.py
 Mô phỏng Proof-of-Concept (PoC) Rule-Based Embedder & Vector Query với Metadata Pre-filtering.
 Chỉ sử dụng thư viện chuẩn của Python (Standard Library only - math, re, typing).
 Môn học: CMU-SE 403 - Lab 4 (IMRS System)
-Tác giả: Nguyễn Tấn Đức (MSSV: ...6669)
+Tác giả: Nguyễn Văn Chinh (MSSV: 29211165254)
 """
 
 import math

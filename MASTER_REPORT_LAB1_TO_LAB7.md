@@ -2,7 +2,7 @@
 
 **Dự án:** Intelligent Medical Record System (IMRS) — Hệ thống Bệnh án Thông minh  
 **Môn học:** CMU-SE 403 — Kiến trúc và Thiết kế Phần mềm (Tích hợp AI/ML)  
-**Sinh viên thực hiện:** Nguyễn Tấn Đức (MSSV: ...6669)  
+**Sinh viên thực hiện:** Nguyễn Văn Chinh (MSSV: 29211165254)  
 **Phạm vi tài liệu:** Tổng hợp thống nhất toàn bộ 7 bài thực hành (Lab 1 đến Lab 7), mô hình ArchitectureStudio (`LAB.asproj` / `LAB.asproject` với 11 khung nhìn `.asview`), 4 bản ghi quyết định kiến trúc (`adr/0001`–`0004`), và chuẩn Docs-as-Code.
 
 ---

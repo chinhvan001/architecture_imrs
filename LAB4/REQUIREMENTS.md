@@ -3,7 +3,7 @@
 **Môn học:** CMU-SE 403 - Kiến trúc và Thiết kế phần mềm (Tích hợp AI/ML)  
 **Học phần:** Lab 4: AI-Assisted Analysis & Design — Thiết kế Phân hệ Tra cứu Tri thức RAG & Ghi Quyết định Kiến trúc (ADR)  
 **Hệ thống mục tiêu:** Intelligent Medical Record System (IMRS)  
-**Sinh viên thực hiện:** Nguyễn Tấn Đức (MSSV: ...6669)  
+**Sinh viên thực hiện:** Nguyễn Văn Chinh (MSSV: 29211165254)  
 
 ---
 

@@ -3,7 +3,7 @@
 **Hệ thống:** Intelligent Medical Record System (IMRS) — Hệ thống Bệnh án Thông minh  
 **Môn học:** CMU-SE 403 — Kiến trúc và Thiết kế Phần mềm (Tích hợp AI/ML)  
 **Đơn vị:** Viện Đào tạo Quốc tế (OIE) — Đại học Duy Tân  
-**Sinh viên thực hiện:** Nguyễn Tấn Đức (MSSV: ...6669)  
+**Sinh viên thực hiện:** Nguyễn Văn Chinh (MSSV: 29211165254)  
 **Phiên bản tài liệu:** 1.0 (Đồng bộ Lab 1–7, tháng 11/2026)
 
 ---

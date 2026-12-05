@@ -1,7 +1,7 @@
 # ADR-0003: Cấu Hình Chiến Thuật Dynamic Batching Cho LLM Serving Gateway
 
 **Dự án:** Intelligent Medical Record System (IMRS)  
-**Tác giả:** Nguyễn Tấn Đức (MSSV: ...6669)  
+**Tác giả:** Nguyễn Văn Chinh (MSSV: 29211165254)  
 **Kiến trúc sư phần mềm AI:** Antigravity  
 
 ---

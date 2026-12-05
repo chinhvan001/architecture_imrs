@@ -5,7 +5,7 @@ simulate_execution_governor.py
 Mô phỏng máy trạng thái Execution Governor (Hạ tầng Guardrails cho hệ đa tác nhân CAAN).
 Chỉ sử dụng thư viện chuẩn của Python (Standard Library only: time, enum, typing).
 Môn học: CMU-SE 403 - Lab 6 (IMRS CAAN)
-Tác giả: Nguyễn Tấn Đức (MSSV: ...6669)
+Tác giả: Nguyễn Văn Chinh (MSSV: 29211165254)
 """
 
 from enum import Enum
