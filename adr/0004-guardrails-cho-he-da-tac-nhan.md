@@ -64,7 +64,7 @@ Chúng tôi quyết định áp dụng **Khung Phòng Thủ Đa Tầng Cấp H�
 
 ---
 
-## Consequences (Hệ Quả Kiến Trúc & Đánh Đổi)
+## Hệ Quả Kiến Trúc & Đánh Đổi
 
 ### Hệ quả tích cực (Positive Consequences)
 
